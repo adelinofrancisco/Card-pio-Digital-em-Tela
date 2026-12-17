@@ -7,7 +7,7 @@ import { RESTAURANT_INFO } from '../lib/formatters';
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState(
-    isSupabaseConfigured ? '' : 'gerencia@caseirinho.ao'
+    isSupabaseConfigured ? '' : 'gerencia@4ef.ao'
   );
   const [password, setPassword] = useState(isSupabaseConfigured ? '' : 'demo1234');
   const [loading, setLoading] = useState(false);
@@ -49,9 +49,9 @@ export default function Login() {
           <span>Voltar ao Menu Digital</span>
         </Link>
 
-        <div className="overflow-hidden rounded-3xl border border-stone-800 bg-[#191f1b]/95 p-7 shadow-2xl sm:p-8">
+        <div className="overflow-hidden rounded-3xl border border-amber-500/25 bg-[#200c0b]/95 p-7 shadow-2xl sm:p-8">
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/35 bg-gradient-to-br from-[#E5383B]/20 to-[#F59E0B]/20 text-amber-300">
               <Lock className="h-6 w-6" />
             </div>
 
@@ -97,7 +97,7 @@ export default function Login() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="gerencia@caseirinho.ao"
+                  placeholder="gerencia@4ef.ao"
                   className="w-full rounded-xl border border-stone-700 bg-stone-900/90 py-3 pl-10 pr-4 text-sm text-stone-100 placeholder-stone-500 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>

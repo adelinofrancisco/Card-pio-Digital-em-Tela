@@ -13,6 +13,9 @@ dist/
 *.log
 .DS_Store
 
-# Materiais locais de referência (não necessários no deploy)
-foto/
+# Materiais locais de referência e exportações pesadas (não necessários no Git/deploy)
+/foto/
+/images/
+/exports/
+/_ff_*/
 prompt_para_implementa_o_do_menu_digital.md

@@ -18,7 +18,7 @@ export default function MenuItemCard({ item, align = 'left' }) {
 
   const PlateElement = (
     <div className="relative shrink-0">
-      <div className="ceramic-plate-rim relative h-26 w-26 rounded-full p-1.5 transition duration-500 group-hover:scale-105 sm:h-36 sm:w-36 sm:p-2">
+      <div className="ceramic-plate-rim relative h-24 w-24 rounded-full p-1.5 transition duration-500 group-hover:scale-105 sm:h-36 sm:w-36 sm:p-2">
         <div className="h-full w-full overflow-hidden rounded-full bg-stone-900">
           {showImage ? (
             <img
@@ -39,9 +39,9 @@ export default function MenuItemCard({ item, align = 'left' }) {
       {item.prato_do_dia && (
         <span
           title="Prato do Dia"
-          className="absolute -top-1 left-1.5 inline-flex items-center gap-0.5 rounded-full bg-[#bf3626] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow ring-1 ring-white/30"
+          className="absolute -top-1 left-1.5 inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-[#E5383B] to-[#F59E0B] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow ring-1 ring-white/40"
         >
-          <Flame className="h-2.5 w-2.5 fill-amber-200 text-amber-200" />
+          <Flame className="h-2.5 w-2.5 fill-amber-100 text-amber-100" />
           Dia
         </span>
       )}
@@ -63,23 +63,23 @@ export default function MenuItemCard({ item, align = 'left' }) {
         isPlateOnLeft ? 'text-left' : 'text-right'
       }`}
     >
-      <h3 className="font-sans text-base font-extrabold leading-snug tracking-tight text-white drop-shadow-sm transition group-hover:text-amber-200 sm:text-xl">
+      <h3 className="font-sans text-base font-extrabold leading-snug tracking-tight text-[#fff8f0] drop-shadow-sm transition group-hover:text-amber-300 sm:text-xl">
         {item.nome}
       </h3>
 
       {item.descricao && (
-        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#d4c3b3] sm:mt-1.5 sm:text-sm">
+        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#ebd6c3] sm:mt-1.5 sm:text-sm">
           {item.descricao}
         </p>
       )}
 
-      {/* Preço de cada produto: badge suave em tom caramelo quente, sofisticado e legível */}
+      {/* Preço luminoso em creme quente */}
       <div
         className={`mt-2.5 flex items-center ${
           isPlateOnLeft ? 'justify-start' : 'justify-end'
         }`}
       >
-        <span className="inline-flex items-center rounded-full border border-amber-600/35 bg-[#25150d] px-3 py-1 font-sans text-xs font-black tracking-tight text-amber-300 shadow-sm sm:text-sm">
+        <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-[#FFF5E4] px-3.5 py-1 font-sans text-xs font-black tracking-tight text-[#9A1B14] shadow-md sm:text-sm">
           {formatKwanza(item.preco)}
         </span>
       </div>
@@ -88,7 +88,7 @@ export default function MenuItemCard({ item, align = 'left' }) {
 
   return (
     <article
-      className={`group relative flex items-center gap-4 py-5 transition duration-200 hover:bg-black/10 sm:gap-7 sm:py-7 ${
+      className={`group relative flex items-center gap-4 rounded-2xl px-2 py-5 transition duration-200 hover:bg-white/[0.04] sm:gap-7 sm:px-3 sm:py-6 ${
         isPlateOnLeft ? 'flex-row' : 'flex-row-reverse'
       }`}
     >

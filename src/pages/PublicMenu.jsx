@@ -61,8 +61,10 @@ export default function PublicMenu() {
     }
 
     fetchMenu();
+    const unsubscribe = menuService.subscribeToChanges(fetchMenu);
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -113,13 +115,13 @@ export default function PublicMenu() {
   }, [filteredItems, selectedCategory, categories]);
 
   return (
-    <div className="min-h-screen bg-rustic-wood text-[#f7ede2]">
+    <div className="min-h-screen bg-restaurant-warm text-[#fff8f0]">
       <Navbar />
 
       <main className="relative mx-auto max-w-2xl px-4 pb-20 pt-5 sm:px-6 sm:pt-7">
         {/* Aviso de Modo Demonstração */}
         {!isSupabaseConfigured && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-900/40 bg-[#21130a]/80 px-4 py-2.5 text-xs text-amber-200/90 backdrop-blur">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/30 bg-[#2d120f]/85 px-4 py-2.5 text-xs text-amber-100 backdrop-blur">
             <span>
               <strong>Modo Demonstração:</strong> a exibir o cardápio local.
             </span>
@@ -134,13 +136,13 @@ export default function PublicMenu() {
 
         {/* Título com toque gastronómico caloroso e harmonioso */}
         <div className="mb-7 text-center">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/80">
-            {RESTAURANT_INFO.socialHandle || '@RestauranteCaseirinho'}
+          <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-amber-300">
+            {RESTAURANT_INFO.socialHandle || '4E&F, Lda'}
           </span>
           <h2 className="mt-1 font-sans text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] sm:text-5xl">
             Cardápio de
           </h2>
-          <p className="font-sans text-2xl font-black capitalize tracking-tight text-amber-300/95 drop-shadow-md sm:text-4xl">
+          <p className="bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-300 bg-clip-text font-sans text-2xl font-black capitalize tracking-tight text-transparent drop-shadow-md sm:text-4xl">
             {selectedCategory === 'Todos' ? diaDaSemanaAtual : selectedCategory}
           </p>
         </div>
@@ -152,17 +154,17 @@ export default function PublicMenu() {
           </div>
         )}
 
-        {/* Barra de Pesquisa + Abas de Categorias com botões em tom quente suave */}
-        <section className="sticky top-0 z-30 -mx-4 mb-8 border-b border-amber-900/40 bg-[#170e08]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+        {/* Barra de Pesquisa + Abas de Categorias com cores vibrantes de restaurante */}
+        <section className="sticky top-0 z-30 -mx-4 mb-8 border-b border-amber-500/20 bg-[#1d0908]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
           <div className="relative mx-auto max-w-xl">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-300/50" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-300/70" />
             <input
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Pesquisar prato, bebida ou café..."
               aria-label="Pesquisar no cardápio"
-              className="w-full rounded-2xl border border-amber-900/40 bg-[#22130b]/90 py-2.5 pl-10 pr-10 text-sm text-stone-100 placeholder-stone-400 outline-none transition focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/20"
+              className="w-full rounded-2xl border border-amber-500/25 bg-[#2d120f]/90 py-2.5 pl-10 pr-10 text-sm text-stone-100 placeholder-stone-400 outline-none transition focus:border-amber-400 focus:ring-1 focus:ring-amber-400/30"
             />
             {searchTerm && (
               <button
@@ -176,7 +178,7 @@ export default function PublicMenu() {
             )}
           </div>
 
-          {/* Botões das Abas: tom caramelo/âmbar elegante e suave (sem laranjas néon agressivos) */}
+          {/* Botões das Abas em degradê vermelho paprika e âmbar */}
           <div
             className="no-scrollbar mx-auto mt-2.5 flex max-w-xl items-center gap-1.5 overflow-x-auto pb-0.5"
             role="tablist"
@@ -193,8 +195,8 @@ export default function PublicMenu() {
                   onClick={() => setSelectedCategory(category)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition sm:text-sm ${
                     active
-                      ? 'border border-amber-500/50 bg-[#8c4b21] text-amber-50 shadow-sm ring-1 ring-amber-400/20'
-                      : 'border border-amber-900/35 bg-[#20120a] text-stone-300 hover:border-amber-700/50 hover:text-amber-200'
+                      ? 'bg-gradient-to-r from-[#E5383B] to-[#F59E0B] text-white shadow-md ring-1 ring-amber-200/40'
+                      : 'border border-amber-500/20 bg-[#2a110e] text-[#ebd6c3] hover:border-amber-400/50 hover:text-amber-200'
                   }`}
                 >
                   {category}
@@ -243,21 +245,21 @@ export default function PublicMenu() {
           <div className="space-y-12">
             {groupedItems.map(({ category, list }) => (
               <section key={category} aria-label={category} className="relative">
-                {/* Divisor de categoria com detalhe dourado sutil */}
-                <div className="mb-2 flex items-center justify-between border-b border-amber-900/40 pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="h-4 w-1 rounded-full bg-amber-400/80" />
+                {/* Divisor de categoria com detalhe paprika e dourado */}
+                <div className="mb-2 flex items-center justify-between border-b border-amber-500/20 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-5 w-1.5 rounded-full bg-gradient-to-b from-[#E5383B] to-[#F59E0B]" />
                     <h3 className="font-sans text-lg font-black uppercase tracking-wider text-amber-100 sm:text-xl">
                       {category}
                     </h3>
                   </div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/70">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300/80">
                     {list.length} {list.length === 1 ? 'item' : 'itens'}
                   </span>
                 </div>
 
                 {/* Lista em ziguezague alternado com respiro */}
-                <div className="divide-y divide-amber-950/35">
+                <div className="divide-y divide-amber-500/10">
                   {list.map((item, index) => (
                     <MenuItemCard
                       key={item.id}
@@ -289,8 +291,8 @@ export default function PublicMenu() {
                 <GreenLeaf className="h-7 w-7" rotate={20} />
               </div>
 
-              <span className="inline-block rounded-full bg-[#963821] px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white">
-                Restaurante Caseirinho
+              <span className="inline-block rounded-full bg-gradient-to-r from-[#E5383B] to-[#F59E0B] px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-sm">
+                4E&F, Lda
               </span>
 
               <h4 className="mt-2 font-script text-3xl font-bold text-[#1a0f0a] sm:text-4xl">
@@ -299,15 +301,15 @@ export default function PublicMenu() {
 
               <div className="mt-3 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-[#543b2d] sm:text-sm">
                 <div className="flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#963821]" />
+                  <MapPin className="h-3.5 w-3.5 text-[#E5383B]" />
                   <span>{RESTAURANT_INFO.location}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#7c4d29]" />
+                  <Clock className="h-3.5 w-3.5 text-[#D97706]" />
                   <span>{RESTAURANT_INFO.hours}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-[#1a0f0a] sm:text-base">
-                  <Phone className="h-4 w-4 text-[#2f5e36]" />
+                  <Phone className="h-4 w-4 text-[#16A34A]" />
                   <span>{RESTAURANT_INFO.phoneDisplay}</span>
                 </div>
               </div>

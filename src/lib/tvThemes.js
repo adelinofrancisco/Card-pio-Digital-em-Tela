@@ -1,0 +1,481 @@
+import { MENU_CATEGORIES } from './formatters.js';
+
+/**
+ * Temas de cores atraentes e sólidas (sem degradês) para o ecrã de TV do restaurante.
+ */
+export const TV_THEMES = {
+  esmeralda: {
+    id: 'esmeralda',
+    name: 'Esmeralda & Coral',
+    description: 'Verde vibrante (#009B55), coral apetitoso (#F04E23) e branco nítido — estilo padrão do restaurante',
+    swatch: ['#009B55', '#F04E23', '#FFFFFF'],
+    isLight: false,
+    flat: false,
+    stageStyle: {
+      backgroundColor: '#009B55',
+    },
+    textPrimary: 'text-white',
+    textSecondary: 'text-white/95',
+    textMuted: 'text-white/80',
+    headerBg: 'bg-[#007D44] border-white/20',
+    panelBg: 'bg-[#008649] border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.28)]',
+    cardBg: 'bg-[#007640] border-white/20 hover:border-[#FFC93C]',
+    cardActiveBg:
+      'bg-[#006134] border-[#FFC93C] shadow-[0_0_24px_rgba(255,201,60,0.25)] ring-2 ring-[#FFC93C]/50',
+    pricePill: 'bg-[#F04E23] text-white border-white shadow-md',
+    pricePillActive: 'bg-[#FFB703] text-[#2B0A07] border-white shadow-lg',
+    accentBadge: 'bg-[#F04E23] text-white',
+    footerBg: 'bg-[#007740] border-white/20',
+    controlBg: 'bg-[#00703C] border-white/25 text-white hover:bg-[#005E32]',
+    cinemaStripPriceActive: 'text-[#FFC93C]',
+  },
+
+  bistro: {
+    id: 'bistro',
+    name: 'Brasa & Açafrão',
+    description: 'Vermelho paprika, dourado açafrão e mogno sólido — vibrante e apetitoso',
+    swatch: ['#1E0B09', '#E5383B', '#FBBF24'],
+    isLight: false,
+    flat: false,
+    stageStyle: {
+      backgroundColor: '#1E0B09',
+    },
+    textPrimary: 'text-[#FFF9F2]',
+    textSecondary: 'text-[#EBD6C3]',
+    textMuted: 'text-[#C8A891]',
+    headerBg: 'bg-[#170807] border-amber-400/20',
+    panelBg: 'bg-[#2A110E] border-amber-400/25 shadow-[0_20px_50px_rgba(0,0,0,0.45)]',
+    cardBg: 'bg-[#361612] border-amber-200/15 hover:border-amber-400/55',
+    cardActiveBg:
+      'bg-[#4A1C16] border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.2)] ring-2 ring-amber-400/40',
+    pricePill: 'bg-[#FFF5E4] text-[#9A1B14] border-amber-300 shadow-sm',
+    pricePillActive: 'bg-[#FBBF24] text-[#2B0A07] border-amber-200 shadow-md',
+    accentBadge: 'bg-[#E5383B] text-white',
+    footerBg: 'bg-[#150706] border-amber-400/20',
+    controlBg: 'bg-[#351512] border-amber-400/25 text-amber-100 hover:bg-[#491d18]',
+    cinemaStripPriceActive: 'text-amber-300',
+  },
+
+  tropical: {
+    id: 'tropical',
+    name: 'Tropical & Esmeralda',
+    description: 'Verde sólido de ervas aromáticas, manga dourada e coral vibrante',
+    swatch: ['#071E17', '#10B981', '#F59E0B'],
+    isLight: false,
+    flat: false,
+    stageStyle: {
+      backgroundColor: '#071E17',
+    },
+    textPrimary: 'text-[#F4FBF8]',
+    textSecondary: 'text-[#CDE6DB]',
+    textMuted: 'text-[#96C2B0]',
+    headerBg: 'bg-[#061812] border-emerald-400/20',
+    panelBg: 'bg-[#0C291F] border-emerald-400/25 shadow-[0_20px_50px_rgba(0,0,0,0.45)]',
+    cardBg: 'bg-[#113528] border-emerald-200/15 hover:border-amber-400/55',
+    cardActiveBg:
+      'bg-[#174635] border-amber-400 shadow-[0_0_24px_rgba(245,158,11,0.2)] ring-2 ring-amber-400/40',
+    pricePill: 'bg-[#FFF9ED] text-[#0D4A36] border-emerald-200 shadow-sm',
+    pricePillActive: 'bg-[#FBBF24] text-[#0B291E] border-amber-200 shadow-md',
+    accentBadge: 'bg-[#F43F5E] text-white',
+    footerBg: 'bg-[#05140F] border-emerald-400/20',
+    controlBg: 'bg-[#103326] border-emerald-400/25 text-emerald-100 hover:bg-[#174635]',
+    cinemaStripPriceActive: 'text-amber-300',
+  },
+
+  creme: {
+    id: 'creme',
+    name: 'Creme Gourmet',
+    description: 'Fundo claro marfim luminoso com terracota e dourado — ideal para salas com muita luz',
+    swatch: ['#FCF3E4', '#D9381E', '#D97706'],
+    isLight: true,
+    flat: false,
+    stageStyle: {
+      backgroundColor: '#FCF3E4',
+    },
+    textPrimary: 'text-[#28110B]',
+    textSecondary: 'text-[#5C2E20]',
+    textMuted: 'text-[#8A5644]',
+    headerBg: 'bg-white/95 border-amber-900/12',
+    panelBg: 'bg-white border-amber-900/12 shadow-[0_18px_42px_rgba(95,45,20,0.1)]',
+    cardBg: 'bg-[#FFF9F0] border-amber-900/12 hover:border-[#D9381E]/50 shadow-sm',
+    cardActiveBg:
+      'bg-[#FFF0D8] border-[#D9381E] shadow-[0_10px_24px_rgba(217,56,30,0.14)] ring-2 ring-[#D9381E]/25',
+    pricePill: 'bg-[#2B100A] text-[#FFD98E] border-[#4B1D13] shadow-sm',
+    pricePillActive: 'bg-[#D9381E] text-white border-red-400 shadow-md',
+    accentBadge: 'bg-[#D9381E] text-white',
+    footerBg: 'bg-white/95 border-amber-900/12',
+    controlBg: 'bg-white border-amber-900/15 text-[#3B1810] hover:bg-amber-50',
+    cinemaStripPriceActive: 'text-[#C83228]',
+  },
+};
+
+/**
+ * Cores sólidas (sem degradês) do Modo Cinema — estilo "Digital Menu Board" de restaurantes.
+ * Cada categoria tem um fundo chapado vibrante, etiqueta de preço com contorno branco e selo.
+ */
+export const CINEMA_PALETTES = {
+  'Prato do Dia': {
+    bg: '#C8102E',
+    pill: '#FFB703',
+    pillText: '#3A0A0A',
+    sticker: '#FFB703',
+    stickerText: '#3A0A0A',
+    logo: '#FFD166',
+  },
+  'Pratos Principais': {
+    bg: '#009B55',
+    pill: '#F04E23',
+    pillText: '#FFFFFF',
+    sticker: '#FFFFFF',
+    stickerText: '#007E44',
+    logo: '#FFC93C',
+  },
+  'Pequeno Almoço': {
+    bg: '#E57A00',
+    pill: '#C8102E',
+    pillText: '#FFFFFF',
+    sticker: '#FFFFFF',
+    stickerText: '#C25E00',
+    logo: '#FFF3C4',
+  },
+  'Café & Chás': {
+    bg: '#6F4126',
+    pill: '#F59E0B',
+    pillText: '#2B1608',
+    sticker: '#FFF3E0',
+    stickerText: '#6F4126',
+    logo: '#FFC93C',
+  },
+  'Sumos Naturais': {
+    bg: '#0F9D8A',
+    pill: '#F04E23',
+    pillText: '#FFFFFF',
+    sticker: '#FFFFFF',
+    stickerText: '#0F9D8A',
+    logo: '#FFD166',
+  },
+  Aperitivos: {
+    bg: '#D9481C',
+    pill: '#FFB703',
+    pillText: '#3A0A0A',
+    sticker: '#FFFFFF',
+    stickerText: '#B8380F',
+    logo: '#FFE08A',
+  },
+  Sobremesas: {
+    bg: '#B0306A',
+    pill: '#FFB703',
+    pillText: '#3A0A0A',
+    sticker: '#FFFFFF',
+    stickerText: '#B0306A',
+    logo: '#FFD166',
+  },
+  Bebidas: {
+    bg: '#1565C0',
+    pill: '#F04E23',
+    pillText: '#FFFFFF',
+    sticker: '#FFFFFF',
+    stickerText: '#1565C0',
+    logo: '#FFC93C',
+  },
+  Diversos: {
+    bg: '#4A2574',
+    pill: '#FFC93C',
+    pillText: '#24103B',
+    sticker: '#FFFFFF',
+    stickerText: '#4A2574',
+    logo: '#FFC93C',
+  },
+};
+
+export const FESTIVE_PALETTE = {
+  bg: '#34070B',
+  pill: '#FFD166',
+  pillText: '#3A060B',
+  sticker: '#FFFFFF',
+  stickerText: '#8E0E1D',
+  logo: '#FFD166',
+};
+
+export function getCinemaPalette(category) {
+  if (category === 'Boas Festas') return FESTIVE_PALETTE;
+  return CINEMA_PALETTES[category] || CINEMA_PALETTES['Pratos Principais'];
+}
+
+/**
+ * Paleta equivalente para Modo Cinema quando o utilizador fixa um tema estático
+ */
+export function getStaticThemeCinemaPalette(themeId) {
+  const map = {
+    esmeralda: {
+      bg: '#009B55',
+      pill: '#F04E23',
+      pillText: '#FFFFFF',
+      sticker: '#FFFFFF',
+      stickerText: '#007E44',
+      logo: '#FFC93C',
+    },
+    bistro: {
+      bg: '#1E0B09',
+      pill: '#E5383B',
+      pillText: '#FFFFFF',
+      sticker: '#FBBF24',
+      stickerText: '#2B0A07',
+      logo: '#FBBF24',
+    },
+    tropical: {
+      bg: '#071E17',
+      pill: '#F59E0B',
+      pillText: '#0B291E',
+      sticker: '#FFFFFF',
+      stickerText: '#071E17',
+      logo: '#10B981',
+    },
+    creme: {
+      bg: '#FCF3E4',
+      pill: '#D9381E',
+      pillText: '#FFFFFF',
+      sticker: '#28110B',
+      stickerText: '#FCF3E4',
+      logo: '#D97706',
+      isLight: true,
+    },
+  };
+  return map[themeId] || map.esmeralda;
+}
+
+/**
+ * Tema sólido usado no Modo Cinema e na Grelha 3×3 com cor dinâmica por categoria.
+ */
+export function buildCinemaTheme(palette) {
+  const isLight = Boolean(palette?.isLight);
+  return {
+    id: 'cinema-flat',
+    flat: true,
+    isLight,
+    palette,
+    stageStyle: { backgroundColor: palette.bg },
+    textPrimary: isLight ? 'text-[#28110B]' : 'text-white',
+    textSecondary: isLight ? 'text-[#5C2E20]' : 'text-white/95',
+    textMuted: isLight ? 'text-[#8A5644]' : 'text-white/80',
+    headerBg: isLight ? 'bg-white/90 border-amber-900/15' : 'bg-black/15 border-white/20',
+    panelBg: isLight
+      ? 'bg-white/90 border-amber-900/15 shadow-[0_18px_42px_rgba(95,45,20,0.12)]'
+      : 'bg-black/15 border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.28)]',
+    cardBg: isLight
+      ? 'bg-[#FFF9F0] border-amber-900/12 hover:border-[#D9381E]/50'
+      : 'bg-black/20 border-white/25 hover:border-white/70',
+    cardActiveBg: isLight
+      ? 'bg-[#FFF0D8] border-[#D9381E] ring-2 ring-[#D9381E]/30'
+      : 'bg-black/35 border-white shadow-[0_0_24px_rgba(255,255,255,0.22)] ring-2 ring-white/55',
+    pricePill: isLight ? 'bg-[#2B100A] text-[#FFD98E] border-[#4B1D13]' : 'border-white shadow-md',
+    pricePillActive: isLight ? 'bg-[#D9381E] text-white border-red-400' : 'border-white shadow-lg',
+    footerBg: isLight ? 'bg-white/90 border-amber-900/15' : 'bg-black/15 border-white/20',
+    controlBg: isLight
+      ? 'bg-white border-amber-900/15 text-[#3B1810] hover:bg-amber-50'
+      : 'bg-white/15 border-white/25 text-white hover:bg-white/25',
+  };
+}
+
+/**
+ * Identidade visual sólida específica para cada categoria do cardápio
+ */
+export const CATEGORY_ACCENTS = {
+  'Prato do Dia': {
+    tagline: 'Sugestão Especial do Chef',
+    barBg: 'bg-[#E5383B]',
+    pillBg: 'bg-[#E5383B] text-white',
+    dotHex: '#EF4444',
+  },
+  'Pratos Principais': {
+    tagline: 'Sabores Caseiros na Brasa & Fogão',
+    barBg: 'bg-[#EA580C]',
+    pillBg: 'bg-[#EA580C] text-white',
+    dotHex: '#F97316',
+  },
+  'Pequeno Almoço': {
+    tagline: 'Feitos na Hora Para Começar Bem',
+    barBg: 'bg-[#F59E0B]',
+    pillBg: 'bg-[#F59E0B] text-stone-950',
+    dotHex: '#F59E0B',
+  },
+  'Café & Chás': {
+    tagline: 'Aromas Quentes & Infusões Naturais',
+    barBg: 'bg-[#D97706]',
+    pillBg: 'bg-[#B45309] text-amber-50',
+    dotHex: '#D97706',
+  },
+  'Sumos Naturais': {
+    tagline: 'Fruta Fresca Espremida no Momento',
+    barBg: 'bg-[#10B981]',
+    pillBg: 'bg-[#059669] text-white',
+    dotHex: '#10B981',
+  },
+  Aperitivos: {
+    tagline: 'Crocantes & Petiscos Para Partilhar',
+    barBg: 'bg-[#F43F5E]',
+    pillBg: 'bg-[#E11D48] text-white',
+    dotHex: '#F43F5E',
+  },
+  Sobremesas: {
+    tagline: 'Doces Artesanais & Taças Cremosas',
+    barBg: 'bg-[#EC4899]',
+    pillBg: 'bg-[#DB2777] text-white',
+    dotHex: '#EC4899',
+  },
+  Bebidas: {
+    tagline: 'Refrescos, Cervejas & Doses',
+    barBg: 'bg-[#0EA5E9]',
+    pillBg: 'bg-[#0284C7] text-white',
+    dotHex: '#0EA5E9',
+  },
+  Diversos: {
+    tagline: 'Embalagens & Entretenimento',
+    barBg: 'bg-[#8B5CF6]',
+    pillBg: 'bg-[#7C3AED] text-white',
+    dotHex: '#8B5CF6',
+  },
+};
+
+export function getCategoryAccent(category) {
+  return (
+    CATEGORY_ACCENTS[category] || {
+      tagline: 'Seleção Especial 4E&F, Lda',
+      barBg: 'bg-[#E5383B]',
+      pillBg: 'bg-[#E5383B] text-white',
+      dotHex: '#F59E0B',
+    }
+  );
+}
+
+/**
+ * Divide uma lista de forma equilibrada (evita um último slide solitário com apenas 1 item)
+ */
+export function chunkBalanced(list, maxPerSlide = 4) {
+  const len = list.length;
+  if (len === 0) return [];
+  if (len <= maxPerSlide) return [list];
+
+  const numSlides = Math.ceil(len / maxPerSlide);
+  const baseSize = Math.floor(len / numSlides);
+  const remainder = len % numSlides;
+
+  const chunks = [];
+  let cursor = 0;
+  for (let i = 0; i < numSlides; i += 1) {
+    const size = baseSize + (i < remainder ? 1 : 0);
+    chunks.push(list.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return chunks;
+}
+
+/**
+ * Constrói a sequência ordenada de slides para o Carrossel TV
+ */
+export function buildCarouselSlides(items, enabledCategories = null, pratoDoDia = null) {
+  const slides = [];
+  const presentCategories = Array.from(
+    new Set(items.map((item) => item.categoria).filter(Boolean))
+  );
+
+  const orderedCategories = [
+    ...MENU_CATEGORIES.filter((c) => presentCategories.includes(c)),
+    ...presentCategories.filter((c) => !MENU_CATEGORIES.includes(c)),
+  ].filter((c) => !enabledCategories || enabledCategories.length === 0 || enabledCategories.includes(c));
+
+  // Slide inaugural dedicado ao Prato do Dia quando ativo
+  if (
+    pratoDoDia &&
+    pratoDoDia.disponivel &&
+    (!enabledCategories ||
+      enabledCategories.length === 0 ||
+      enabledCategories.includes(pratoDoDia.categoria))
+  ) {
+    slides.push({
+      id: `prato-do-dia-${pratoDoDia.id}`,
+      type: 'prato-do-dia',
+      category: 'Prato do Dia',
+      title: 'Prato do Dia',
+      subtitle: 'Sugestão Especial de Hoje',
+      items: [pratoDoDia],
+      pageIndex: 1,
+      totalPages: 1,
+    });
+  }
+
+  for (const category of orderedCategories) {
+    const categoryItems = items.filter((item) => item.categoria === category);
+    const chunks = chunkBalanced(categoryItems, 4);
+    const accent = getCategoryAccent(category);
+
+    chunks.forEach((chunk, idx) => {
+      slides.push({
+        id: `${category}-page-${idx + 1}`,
+        type: 'category',
+        category,
+        title: category,
+        subtitle: accent.tagline,
+        items: chunk,
+        pageIndex: idx + 1,
+        totalPages: chunks.length,
+      });
+    });
+  }
+
+  return slides;
+}
+
+/**
+ * Constrói páginas equilibradas de até 9 produtos (3 linhas × 3 colunas) para o Modo Grelha 3×3
+ */
+export function buildGridSlides(items, enabledCategories = null, pratoDoDia = null) {
+  const PAGE_SIZE = 9; // 3 linhas × 3 colunas
+  const presentCategories = Array.from(
+    new Set(items.map((item) => item.categoria).filter(Boolean))
+  );
+
+  const orderedCategories = [
+    ...MENU_CATEGORIES.filter((c) => presentCategories.includes(c)),
+    ...presentCategories.filter((c) => !MENU_CATEGORIES.includes(c)),
+  ].filter(
+    (c) => !enabledCategories || enabledCategories.length === 0 || enabledCategories.includes(c)
+  );
+
+  const orderedItems = [];
+  for (const cat of orderedCategories) {
+    orderedItems.push(...items.filter((item) => item.categoria === cat));
+  }
+
+  const finalItems =
+    pratoDoDia &&
+    pratoDoDia.disponivel &&
+    orderedCategories.includes(pratoDoDia.categoria)
+      ? [pratoDoDia, ...orderedItems.filter((item) => item.id !== pratoDoDia.id)]
+      : orderedItems;
+
+  if (finalItems.length === 0) return [];
+
+  const chunks = chunkBalanced(finalItems, PAGE_SIZE);
+  const totalPages = chunks.length;
+
+  return chunks.map((pageItems, i) => {
+    const categoriesOnPage = Array.from(
+      new Set(pageItems.map((item) => item.categoria).filter(Boolean))
+    );
+    const firstItem = pageItems[0];
+    const leadCategory =
+      firstItem && firstItem.prato_do_dia && i === 0
+        ? 'Prato do Dia'
+        : firstItem?.categoria || categoriesOnPage[0] || '';
+
+    return {
+      id: `grid-page-${i + 1}`,
+      pageIndex: i + 1,
+      totalPages,
+      items: pageItems,
+      categoriesOnPage,
+      leadCategory,
+    };
+  });
+}

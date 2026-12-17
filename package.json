@@ -1,12 +1,13 @@
 {
-  "name": "menu-digital-caseirinho",
+  "name": "menu-digital-4ef",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "export:tv": "node scripts/export-tv-media.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

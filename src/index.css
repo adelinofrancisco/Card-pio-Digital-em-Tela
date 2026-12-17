@@ -10,8 +10,8 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    background-color: #170d08;
-    color: #f7eee4;
+    background-color: #1b0a09;
+    color: #fff8f0;
   }
 }
 
@@ -23,48 +23,661 @@
   font-family: var(--font-serif);
 }
 
-/* Fundo acolhedor de madeira rústica com calor gastronómico suave e equilibrado */
-.bg-rustic-wood {
-  background-color: #180e08;
+/* Fundo elegante para painéis administrativos e login */
+.bg-chalkboard {
+  background-color: #1a0b0a;
   background-image:
-    repeating-linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.42) 0px,
-      rgba(0, 0, 0, 0.06) 2px,
-      rgba(45, 25, 15, 0.22) 130px,
-      rgba(0, 0, 0, 0.52) 134px
-    ),
-    radial-gradient(ellipse at 50% 12%, rgba(200, 120, 40, 0.14), transparent 55%),
-    radial-gradient(ellipse at 50% 88%, rgba(0, 0, 0, 0.7), transparent 70%),
-    linear-gradient(90deg, #120904 0%, #22130b 35%, #1d1009 70%, #0f0703 100%);
+    radial-gradient(circle at 14% 12%, rgba(229, 56, 59, 0.14), transparent 40%),
+    radial-gradient(circle at 86% 18%, rgba(245, 158, 11, 0.14), transparent 38%),
+    radial-gradient(circle at 50% 92%, rgba(34, 197, 94, 0.06), transparent 45%),
+    linear-gradient(160deg, #1b0a09 0%, #24100d 50%, #140807 100%);
 }
 
-/* Prato de cerâmica/porcelana branca com aro realista */
+/* Fundo quente e vibrante para o Menu Lista */
+.bg-restaurant-warm {
+  background-color: #1b0a09;
+  background-image:
+    radial-gradient(ellipse at 18% 8%, rgba(229, 56, 59, 0.18), transparent 44%),
+    radial-gradient(ellipse at 85% 15%, rgba(245, 158, 11, 0.16), transparent 42%),
+    radial-gradient(ellipse at 50% 85%, rgba(217, 119, 6, 0.12), transparent 55%),
+    linear-gradient(180deg, #1e0b09 0%, #27100c 45%, #160807 100%);
+}
+
+/* Prato de cerâmica/porcelana branca com aro luminoso */
 .ceramic-plate-rim {
-  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f7f2eb 55%, #eae1d3 85%, #cfc4b4 100%);
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fffaf2 55%, #f0e2ce 85%, #d6c3aa 100%);
   box-shadow:
-    0 14px 30px -4px rgba(0, 0, 0, 0.72),
-    0 5px 12px -2px rgba(0, 0, 0, 0.45),
-    inset 0 1px 3px rgba(255, 255, 255, 0.9),
-    inset 0 -2px 5px rgba(0, 0, 0, 0.25);
+    0 18px 36px -6px rgba(0, 0, 0, 0.68),
+    0 6px 14px -2px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(120, 75, 40, 0.2);
 }
 
-/* Tampo de mesa de madeira rústica e quente no rodapé */
+/* Tampo acolhedor do rodapé */
 .bg-wood-tabletop {
-  background-color: #7b4f2c;
+  background-color: #3b1710;
   background-image:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.12) 15%, rgba(255, 255, 255, 0.08) 50%, rgba(0, 0, 0, 0.45) 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(40, 20, 10, 0.38) 0px,
-      rgba(160, 105, 60, 0.18) 2px,
-      rgba(110, 70, 40, 0.1) 95px,
-      rgba(30, 14, 7, 0.55) 100px
-    ),
-    linear-gradient(90deg, #4f2e18 0%, #835431 30%, #996339 50%, #7b4d2c 75%, #442412 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(255, 190, 120, 0.06) 40%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(90deg, #2b100b 0%, #4b1e14 35%, #5b2619 50%, #451a11 75%, #260d09 100%);
   box-shadow:
-    inset 0 12px 24px -6px rgba(0, 0, 0, 0.8),
-    0 -12px 30px rgba(0, 0, 0, 0.65);
+    inset 0 10px 24px -6px rgba(0, 0, 0, 0.75),
+    0 -12px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Animações fluidas e coreografadas para o Carrossel de TV */
+@keyframes kenBurnsZoom {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.2%, -1%, 0);
+  }
+}
+
+@keyframes spotlightFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes slidePanelIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes revealUpSoft {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pricePopSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes plateCinemaEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(68px, 16px, 0) scale(0.82) rotate(-9deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(-4px, -2px, 0) scale(1.02) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes nextPlateSoftIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(34px, 10px, 0) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes stickerPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, -24px, 0) scale(0.65) rotate(10deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-2px, 2px, 0) scale(1.06) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardCascadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(72px, 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes leafSway {
+  0%,
+  100% {
+    transform: rotate(-2deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(3deg) translate3d(-2px, -3px, 0);
+  }
+}
+
+@keyframes carouselEnterFromRight {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(100%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes carouselExitToLeft {
+  0% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes magicCardBloom {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--enter-x, 105vw), 0, 0) scale(0.95);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes magicCardExit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translate3d(calc(var(--exit-x, -105vw) * 0.16), 0, 0) scale(0.98);
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--exit-x, -105vw), 0, 0) scale(0.94);
+  }
+}
+
+@keyframes magicPhotoSettle {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) rotate(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes snowFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  12% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  88% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--snow-drift, 32px), 108vh, 0) rotate(240deg);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(12deg);
+  }
+}
+
+@keyframes pendulumSway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes slowHaloSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes treeLightBlink {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes festiveStageIn {
+  0% {
+    opacity: 0.72;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes festiveGlyphIn {
+  0% {
+    opacity: 0;
+    filter: blur(var(--lblur, 10px)) brightness(2);
+    transform: translate3d(var(--lx, 0px), var(--ly, 48px), 0)
+      scale(var(--ls, 1.9))
+      rotate(var(--lr, -18deg));
+  }
+  18% {
+    opacity: 0.94;
+    filter: blur(2px) brightness(1.65);
+    transform: translate3d(calc(var(--lx, 0px) * 0.68), calc(var(--ly, 0px) * 0.68), 0)
+      scale(calc(1 + (var(--ls, 1.9) - 1) * 0.65))
+      rotate(calc(var(--lr, -18deg) * 0.65));
+  }
+  58% {
+    opacity: 1;
+    filter: blur(0px) brightness(1.32);
+    transform: translate3d(calc(var(--lx, 0px) * -0.08), calc(var(--ly, 0px) * -0.09), 0)
+      scale(1.09)
+      rotate(calc(var(--lr, 0deg) * -0.14));
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.96) rotate(calc(var(--lr, 0deg) * 0.05));
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px) brightness(1);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes festiveLightPulse {
+  0%,
+  18%,
+  100% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  44%,
+  60% {
+    opacity: var(--light-max, 1);
+    transform: scale(var(--light-scale, 1.32));
+  }
+}
+
+@keyframes festiveLightBlink {
+  0%,
+  24%,
+  82%,
+  100% {
+    opacity: 0;
+    transform: scale(0.42);
+  }
+  34%,
+  66% {
+    opacity: var(--light-max, 1);
+    transform: scale(var(--light-scale, 1.36));
+  }
+  50% {
+    opacity: var(--light-max, 1);
+    transform: scale(calc(var(--light-scale, 1.36) * 1.1));
+  }
+}
+
+@keyframes festiveLightFlicker {
+  0%,
+  100% {
+    opacity: 0.02;
+    transform: scale(0.45);
+  }
+  20% {
+    opacity: var(--light-max, 1);
+    transform: scale(var(--light-scale, 1.32));
+  }
+  38% {
+    opacity: 0.04;
+    transform: scale(0.55);
+  }
+  56%,
+  72% {
+    opacity: var(--light-max, 1);
+    transform: scale(calc(var(--light-scale, 1.32) * 1.1));
+  }
+  88% {
+    opacity: 0.03;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes festiveCandleBreathe {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: scale(0.94);
+  }
+  35% {
+    opacity: 0.82;
+    transform: scale(1.08);
+  }
+  65% {
+    opacity: 0.56;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes festiveHeadlineGlow {
+  0%,
+  100% {
+    text-shadow:
+      0 4px 14px rgba(0, 0, 0, 0.88),
+      0 12px 34px rgba(0, 0, 0, 0.78),
+      0 0 34px rgba(255, 204, 96, 0.28);
+  }
+  50% {
+    text-shadow:
+      0 4px 14px rgba(0, 0, 0, 0.88),
+      0 12px 34px rgba(0, 0, 0, 0.78),
+      0 0 58px rgba(255, 214, 118, 0.52);
+  }
+}
+
+@keyframes progressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-carousel-enter-rtl {
+  animation: carouselEnterFromRight 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-carousel-exit-rtl {
+  animation: carouselExitToLeft 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.magic-col-0,
+.magic-col-1,
+.magic-col-2 {
+  --enter-x: 105vw;
+  --enter-dur: 0.85s;
+  --exit-x: -108vw;
+  --exit-dur: 0.56s;
+}
+
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+  .magic-col-0 {
+    --enter-x: 102vw;
+    --enter-dur: 0.95s;
+    --exit-x: -108vw;
+    --exit-dur: 0.56s;
+  }
+
+  .magic-col-1 {
+    --enter-x: 68vw;
+    --enter-dur: 0.80s;
+    --exit-x: -108vw;
+    --exit-dur: 0.56s;
+  }
+
+  .magic-col-2 {
+    --enter-x: 36vw;
+    --enter-dur: 0.65s;
+    --exit-x: -108vw;
+    --exit-dur: 0.56s;
+  }
+}
+
+.animate-magic-card-in {
+  animation: magicCardBloom var(--enter-dur, 0.85s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-magic-card-out {
+  animation: magicCardExit var(--exit-dur, 0.56s) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.animate-magic-photo {
+  animation: magicPhotoSettle 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-snow-fall {
+  animation: snowFall var(--snow-dur, 9s) linear infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle var(--twinkle-dur, 2.8s) ease-in-out infinite;
+}
+
+.animate-pendulum {
+  transform-origin: top center;
+  animation: pendulumSway var(--sway-dur, 4.2s) ease-in-out infinite;
+}
+
+.animate-halo-spin {
+  animation: slowHaloSpin 40s linear infinite;
+}
+
+.animate-tree-light {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: treeLightBlink var(--light-dur, 1.8s) ease-in-out infinite;
+}
+
+.animate-festive-in {
+  animation: festiveStageIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-festive-glyph {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+  animation: festiveGlyphIn var(--ldur, 0.9s) cubic-bezier(0.22, 1.26, 0.36, 1) both;
+}
+
+.animate-festive-light-pulse {
+  will-change: transform, opacity;
+  animation: festiveLightPulse var(--light-dur, 3.2s) ease-in-out infinite;
+}
+
+.animate-festive-light-blink {
+  will-change: transform, opacity;
+  animation: festiveLightBlink var(--light-dur, 2.8s) ease-in-out infinite;
+}
+
+.animate-festive-light-flicker {
+  will-change: transform, opacity;
+  animation: festiveLightFlicker var(--light-dur, 3.8s) ease-in-out infinite;
+}
+
+.animate-festive-candle {
+  will-change: transform, opacity;
+  animation: festiveCandleBreathe var(--light-dur, 3.4s) ease-in-out infinite;
+}
+
+.animate-festive-headline-glow {
+  animation: festiveHeadlineGlow 4.2s ease-in-out infinite;
+}
+
+.animate-progress-fill {
+  transform-origin: left center;
+  animation-name: progressFill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.animate-ken-burns {
+  animation: kenBurnsZoom 14s ease-out forwards;
+}
+
+.animate-spotlight-in {
+  animation: spotlightFadeUp 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-in {
+  animation: slidePanelIn 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-reveal-up {
+  animation: revealUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-price-pop {
+  animation: pricePopSpring 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-plate-enter {
+  animation: plateCinemaEnter 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-next-plate-in {
+  animation: nextPlateSoftIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sticker-pop {
+  animation: stickerPop 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-cascade {
+  animation: cardCascadeIn 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 4.8s ease-in-out infinite;
+}
+
+.animate-leaf-sway {
+  animation: leafSway 6.5s ease-in-out infinite;
+}
+
+@keyframes musicEqPulse {
+  0%,
+  100% {
+    height: 28%;
+  }
+  50% {
+    height: 95%;
+  }
+}
+
+.animate-music-eq-1 {
+  animation: musicEqPulse 0.85s ease-in-out infinite;
+}
+
+.animate-music-eq-2 {
+  animation: musicEqPulse 0.65s ease-in-out 0.2s infinite;
+}
+
+.animate-music-eq-3 {
+  animation: musicEqPulse 0.95s ease-in-out 0.35s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-spotlight-in,
+  .animate-slide-in,
+  .animate-reveal-up,
+  .animate-price-pop,
+  .animate-plate-enter,
+  .animate-next-plate-in,
+  .animate-sticker-pop,
+  .animate-card-cascade,
+  .animate-carousel-enter-rtl,
+  .animate-carousel-exit-rtl,
+  .animate-magic-card-in,
+  .animate-magic-card-out,
+  .animate-magic-photo,
+  .animate-snow-fall,
+  .animate-star-twinkle,
+  .animate-pendulum,
+  .animate-halo-spin,
+  .animate-tree-light,
+  .animate-festive-in,
+  .animate-festive-glyph,
+  .animate-festive-light-pulse,
+  .animate-festive-light-blink,
+  .animate-festive-light-flicker,
+  .animate-festive-candle,
+  .animate-festive-headline-glow,
+  .animate-gentle-float,
+  .animate-leaf-sway,
+  .animate-music-eq-1,
+  .animate-music-eq-2,
+  .animate-music-eq-3 {
+    animation: none !important;
+  }
 }
 
 /* Scrollbar limpa */
@@ -75,4 +688,499 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Responsividade fluida proporcional para TVs de qualquer tamanho (HD, Android/Smart TV DPI escalado, Full HD, QHD, 4K 82"+) */
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+  .tv-stage-screen {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .tv-shell-width {
+    max-width: 215vh;
+  }
+
+  .tv-col-5 {
+    grid-column: span 5 / span 5;
+  }
+
+  .tv-col-6 {
+    grid-column: span 6 / span 6;
+  }
+
+  .tv-col-7 {
+    grid-column: span 7 / span 7;
+  }
+
+  .tv-main-pad {
+    padding: clamp(6px, 1.5vh, 38px) clamp(10px, 2.2vw, 88px);
+  }
+
+  .tv-header-pad {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(6px, 1vh, 26px) clamp(10px, 2.2vw, 88px);
+    gap: clamp(8px, 1.1vw, 32px);
+  }
+
+  .tv-header-nav {
+    flex: 1 1 0%;
+    justify-content: flex-start;
+    padding-bottom: 0;
+    gap: clamp(4px, 0.5vw, 18px);
+  }
+
+  .tv-header-controls {
+    justify-content: flex-end;
+  }
+
+  .tv-header-chip {
+    padding: clamp(3px, 0.6vh, 14px) clamp(8px, 0.9vw, 28px);
+    font-size: clamp(9.5px, min(0.76vw, 1.35vh), 26px);
+    gap: clamp(4px, 0.45vw, 14px);
+  }
+
+  .tv-header-clock,
+  .tv-header-btn {
+    padding: clamp(4px, 0.65vh, 16px) clamp(7px, 0.78vw, 24px);
+    font-size: clamp(9.5px, min(0.76vw, 1.35vh), 26px);
+    border-radius: clamp(8px, min(0.75vw, 1.3vh), 24px);
+    gap: clamp(4px, 0.42vw, 12px);
+  }
+
+  .tv-header-icon-btn {
+    padding: clamp(5px, 0.72vh, 18px);
+    border-radius: clamp(8px, min(0.75vw, 1.3vh), 24px);
+  }
+
+  .tv-header-icon {
+    width: clamp(12px, min(1vw, 1.75vh), 34px);
+    height: clamp(12px, min(1vw, 1.75vh), 34px);
+  }
+
+  .tv-music-pill {
+    border-radius: clamp(8px, min(0.75vw, 1.3vh), 24px);
+  }
+
+  .tv-music-btn {
+    padding: clamp(5px, 0.72vh, 18px);
+  }
+
+  .tv-music-title-btn {
+    padding: clamp(4px, 0.58vh, 15px) clamp(6px, 0.6vw, 18px);
+    gap: clamp(4px, 0.4vw, 12px);
+  }
+
+  .tv-music-label {
+    font-size: clamp(9.5px, min(0.76vw, 1.35vh), 26px);
+    max-width: clamp(110px, 16vw, 380px);
+  }
+
+  .tv-music-chevron {
+    width: clamp(10px, min(0.8vw, 1.4vh), 26px);
+    height: clamp(10px, min(0.8vw, 1.4vh), 26px);
+  }
+
+  .tv-music-eq {
+    height: clamp(11px, min(0.9vw, 1.6vh), 30px);
+  }
+
+  .tv-eye-btn {
+    top: clamp(6px, 1.2vh, 30px);
+    right: clamp(6px, 1vw, 30px);
+    width: clamp(22px, min(1.8vw, 3.2vh), 58px);
+    height: clamp(22px, min(1.8vw, 3.2vh), 58px);
+  }
+
+  .tv-eye-icon {
+    width: clamp(11px, min(0.95vw, 1.65vh), 30px);
+    height: clamp(11px, min(0.95vw, 1.65vh), 30px);
+  }
+
+  .tv-footer-pad {
+    padding: clamp(6px, 1vh, 24px) clamp(10px, 2.2vw, 88px);
+  }
+
+  .tv-footer-qr {
+    width: clamp(32px, min(2.8vw, 4.8vh), 88px);
+    height: clamp(32px, min(2.8vw, 4.8vh), 88px);
+    padding: clamp(3px, 0.35vw, 8px);
+  }
+
+  .tv-progress-bar {
+    height: clamp(4px, 0.6vh, 16px);
+  }
+
+  /* Modo Grelha 3x3 */
+  .tv-grid-section {
+    gap: clamp(5px, 1vh, 26px);
+  }
+
+  .tv-grid-stage-outer {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    overflow: visible;
+  }
+
+  .tv-grid-sheet-exit {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .tv-grid-sheet-enter {
+    position: absolute;
+    inset: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .tv-grid-layout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, min(1.25vw, 2.05vh), 48px);
+  }
+
+  .tv-grid-card {
+    gap: clamp(8px, 1.45vw, 54px);
+    padding: clamp(6px, 1.25vh, 36px) clamp(10px, 1.55vw, 60px);
+    border-radius: clamp(12px, min(1.6vw, 2.8vh), 50px);
+    border-width: clamp(1.5px, 0.16vw, 5px);
+  }
+
+  .tv-grid-photo {
+    width: clamp(60px, min(11.8vw, 21vh), 470px);
+    height: clamp(60px, min(11.8vw, 21vh), 470px);
+    border-width: clamp(2px, min(0.34vw, 0.6vh), 12px);
+  }
+
+  .tv-grid-badge {
+    padding: clamp(2px, 0.38vh, 11px) clamp(7px, 0.85vw, 30px);
+    font-size: clamp(8px, min(0.8vw, 1.42vh), 28px);
+    gap: clamp(3px, 0.35vw, 10px);
+  }
+
+  .tv-grid-badge-icon {
+    width: clamp(9px, min(0.9vw, 1.58vh), 30px);
+    height: clamp(9px, min(0.9vw, 1.58vh), 30px);
+  }
+
+  .tv-grid-title {
+    font-size: clamp(13px, min(2vw, 3.6vh), 78px);
+    line-height: 1.06;
+  }
+
+  .tv-grid-price-wrap {
+    margin-top: clamp(4px, 1.3vh, 32px);
+  }
+
+  .tv-grid-price-pill {
+    border-radius: clamp(9px, min(1.15vw, 2vh), 38px);
+    border-width: clamp(1.5px, 0.21vw, 7px);
+    padding: clamp(3px, 0.85vh, 24px) clamp(9px, 1.45vw, 52px);
+  }
+
+  /* Tipografia de preços para ecrãs de TV */
+  .tv-price-md-int { font-size: clamp(13px, min(1.6vw, 2.8vh), 64px); }
+  .tv-price-md-dec { font-size: clamp(8px, min(0.86vw, 1.5vh), 30px); }
+  .tv-price-md-cur { font-size: clamp(7.5px, min(0.8vw, 1.4vh), 28px); }
+
+  .tv-price-grid-int { font-size: clamp(15px, min(2.35vw, 4.2vh), 92px); }
+  .tv-price-grid-dec { font-size: clamp(8px, min(1.04vw, 1.85vh), 40px); }
+  .tv-price-grid-cur { font-size: clamp(8px, min(0.96vw, 1.72vh), 36px); }
+
+  .tv-price-lg-int { font-size: clamp(20px, min(2.75vw, 4.9vh), 104px); }
+  .tv-price-lg-dec { font-size: clamp(10px, min(1.15vw, 2.05vh), 42px); }
+  .tv-price-lg-cur { font-size: clamp(9px, min(1.05vw, 1.88vh), 36px); }
+
+  .tv-price-hero-int { font-size: clamp(26px, min(3.9vw, 6.9vh), 144px); }
+  .tv-price-hero-dec { font-size: clamp(12px, min(1.48vw, 2.65vh), 52px); }
+  .tv-price-hero-cur { font-size: clamp(11px, min(1.3vw, 2.3vh), 48px); }
+
+  /* Vitrine Dupla & Prato do Dia */
+  .tv-hero-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(14px, 2.5vw, 80px);
+  }
+
+  .tv-hero-text-col {
+    text-align: left;
+  }
+
+  .tv-hero-pill-row {
+    justify-content: flex-start;
+    margin-top: clamp(10px, 2.5vh, 56px);
+  }
+
+  .tv-showcase-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(10px, min(1.3vw, 2.2vh), 44px);
+  }
+
+  .tv-panel {
+    border-radius: clamp(14px, min(1.7vw, 3vh), 52px);
+  }
+
+  .tv-hero-panel {
+    padding: clamp(14px, min(2.4vw, 4vh), 76px);
+  }
+
+  .tv-hero-plate {
+    width: clamp(150px, min(28vw, 52vh), 980px);
+    height: clamp(150px, min(28vw, 52vh), 980px);
+    padding: clamp(6px, min(0.85vw, 1.5vh), 30px);
+  }
+
+  .tv-hero-badge {
+    padding: clamp(4px, 0.85vh, 22px) clamp(9px, 1.2vw, 38px);
+    font-size: clamp(8.5px, min(0.86vw, 1.55vh), 30px);
+    gap: clamp(4px, 0.45vw, 14px);
+  }
+
+  .tv-hero-badge-icon {
+    width: clamp(10px, min(1.05vw, 1.85vh), 34px);
+    height: clamp(10px, min(1.05vw, 1.85vh), 34px);
+  }
+
+  .tv-hero-leaf {
+    width: clamp(26px, min(3.2vw, 5.6vh), 112px);
+    height: clamp(26px, min(3.2vw, 5.6vh), 112px);
+  }
+
+  .tv-hero-title {
+    font-size: clamp(24px, min(3.75vw, 6.6vh), 136px);
+    line-height: 1.06;
+  }
+
+  .tv-hero-desc {
+    max-width: min(48vw, 46ch);
+    margin-top: clamp(8px, 1.9vh, 40px);
+    font-size: clamp(11px, min(1.35vw, 2.4vh), 48px);
+  }
+
+  .tv-hero-pill {
+    padding: clamp(7px, 1.5vh, 36px) clamp(12px, 1.8vw, 56px);
+    border-radius: clamp(10px, 1.3vw, 38px);
+  }
+
+  .tv-hero-kicker {
+    font-size: clamp(7.5px, min(0.7vw, 1.25vh), 22px);
+  }
+
+  .tv-showcase-photo-pad {
+    height: 52%;
+    padding: clamp(7px, min(0.95vw, 1.6vh), 32px) clamp(7px, min(0.95vw, 1.6vh), 32px) 0;
+  }
+
+  .tv-showcase-info {
+    padding: clamp(10px, min(1.4vw, 2.4vh), 44px);
+  }
+
+  .tv-showcase-title {
+    font-size: clamp(16px, min(2.15vw, 3.8vh), 76px);
+    line-height: 1.1;
+  }
+
+  .tv-showcase-desc {
+    margin-top: clamp(4px, 1.1vh, 24px);
+    font-size: clamp(9.5px, min(1.02vw, 1.85vh), 34px);
+    -webkit-line-clamp: 3;
+  }
+
+  .tv-showcase-list-panel {
+    padding: clamp(10px, min(1.5vw, 2.5vh), 48px);
+  }
+
+  .tv-showcase-header {
+    margin-bottom: clamp(6px, 1.35vh, 30px);
+    padding-bottom: clamp(6px, 1.15vh, 26px);
+  }
+
+  .tv-showcase-subtitle {
+    font-size: clamp(13px, min(1.5vw, 2.7vh), 50px);
+  }
+
+  .tv-showcase-list {
+    gap: clamp(5px, 1.1vh, 26px);
+  }
+
+  .tv-showcase-row {
+    gap: clamp(8px, 1.1vw, 34px);
+    padding: clamp(5px, min(0.8vw, 1.3vh), 26px) clamp(8px, 1.05vw, 32px);
+    border-radius: clamp(10px, min(1.05vw, 1.8vh), 32px);
+  }
+
+  .tv-showcase-thumb {
+    width: clamp(40px, min(5.8vw, 10.6vh), 210px);
+    height: clamp(40px, min(5.8vw, 10.6vh), 210px);
+    border-radius: clamp(8px, 0.85vw, 26px);
+  }
+
+  .tv-showcase-row-title {
+    font-size: clamp(12px, min(1.38vw, 2.45vh), 48px);
+  }
+
+  .tv-showcase-row-desc {
+    font-size: clamp(9.5px, min(0.92vw, 1.65vh), 30px);
+  }
+
+  .tv-showcase-price-box {
+    border-radius: clamp(9px, 0.95vw, 28px);
+    padding: clamp(5px, 0.95vh, 26px) clamp(9px, 1.15vw, 38px);
+  }
+
+  .tv-pill-sm {
+    padding: clamp(2px, 0.45vh, 12px) clamp(7px, 0.8vw, 24px);
+    font-size: clamp(8px, min(0.7vw, 1.25vh), 22px);
+  }
+
+  .tv-showcase-meta {
+    font-size: clamp(8.5px, min(0.75vw, 1.35vh), 24px);
+  }
+
+  /* Modo Cinema */
+  .tv-cinema-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(14px, 2.2vw, 72px);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .tv-cinema-sticker-pos {
+    top: clamp(10px, 2.2vh, 48px);
+    right: clamp(14px, 2.8vw, 84px);
+  }
+
+  .tv-cinema-sticker {
+    max-width: clamp(140px, 18vw, 540px);
+    border-radius: clamp(10px, 1.2vw, 34px);
+    border-width: clamp(1.5px, 0.16vw, 5px);
+    padding: clamp(5px, 1.1vh, 26px) clamp(10px, 1.5vw, 44px);
+  }
+
+  .tv-cinema-sticker-title {
+    font-size: clamp(14px, min(1.9vw, 3.4vh), 64px);
+  }
+
+  .tv-cinema-sticker-sub {
+    font-size: clamp(8px, min(0.85vw, 1.5vh), 28px);
+  }
+
+  .tv-cinema-sticker-cat {
+    font-size: clamp(10px, min(1.25vw, 2.2vh), 42px);
+  }
+
+  .tv-cinema-text-col {
+    order: 1;
+    grid-column: span 6 / span 6;
+    padding-left: clamp(16px, 3vw, 92px);
+    padding-right: clamp(8px, 1.5vw, 44px);
+  }
+
+  .tv-cinema-plate-col {
+    order: 2;
+    grid-column: span 6 / span 6;
+  }
+
+  .tv-cinema-plate-ring {
+    width: min(40vw, 58vh);
+    border-width: clamp(6px, 0.78vw, 28px);
+  }
+
+  .tv-cinema-title {
+    font-size: clamp(28px, min(4.35vw, 7.6vh), 164px);
+    line-height: 1.03;
+  }
+
+  .tv-cinema-desc {
+    max-width: min(44vw, 44ch);
+    margin-top: clamp(8px, 1.9vh, 42px);
+    font-size: clamp(12px, min(1.48vw, 2.65vh), 54px);
+  }
+
+  .tv-cinema-pill-wrap {
+    margin-top: clamp(12px, 3vh, 66px);
+  }
+
+  .tv-cinema-pill {
+    border-radius: clamp(11px, 1.3vw, 42px);
+    border-width: clamp(2px, min(0.28vw, 0.5vh), 9px);
+    padding: clamp(7px, 1.3vh, 36px) clamp(14px, 1.95vw, 64px);
+  }
+
+  .tv-cinema-price-int { font-size: clamp(30px, min(4.4vw, 7.8vh), 166px); }
+  .tv-cinema-price-dec { font-size: clamp(12px, min(1.6vw, 2.85vh), 58px); }
+  .tv-cinema-price-cur { font-size: clamp(9px, min(0.98vw, 1.75vh), 34px); }
+
+  .tv-cinema-next-ring {
+    border-width: clamp(3px, 0.38vw, 14px);
+  }
+
+  .tv-cinema-bottom {
+    padding-left: clamp(16px, 3vw, 92px);
+    padding-right: clamp(80px, 10vw, 300px);
+    padding-bottom: clamp(8px, 1.8vh, 40px);
+  }
+
+  .tv-cinema-leaves {
+    width: clamp(70px, min(9vw, 16vh), 280px);
+    height: clamp(62px, min(8vw, 14vh), 250px);
+  }
+
+  /* Boas Festas */
+  .tv-festive-scrim {
+    display: none;
+  }
+
+  .tv-festive-wrap {
+    padding: clamp(18px, 3.6vh, 96px) clamp(32px, 5.2vw, 176px);
+  }
+
+  .tv-festive-box {
+    max-width: min(53vw, 100%);
+  }
+
+  .tv-festive-h2 {
+    font-size: clamp(60px, min(9.4vw, 18.2vh), 340px);
+    line-height: 0.91;
+  }
+
+  .tv-festive-sub {
+    margin-top: clamp(6px, 1.25vh, 30px);
+    font-size: clamp(29px, min(4.65vw, 8.8vh), 168px);
+    letter-spacing: 0.1em;
+  }
+
+  .tv-festive-divider {
+    margin-top: clamp(12px, 2.2vh, 48px);
+    height: clamp(1.5px, 0.28vh, 6px);
+  }
+
+  .tv-festive-body {
+    max-width: min(44vw, 38ch);
+    margin-top: clamp(14px, 2.9vh, 66px);
+    font-size: clamp(15px, min(1.94vw, 3.55vh), 66px);
+    line-height: 1.48;
+  }
+
+  .tv-festive-sign-wrap {
+    margin-top: clamp(18px, 3.6vh, 76px);
+    padding-top: clamp(4px, 0.9vh, 20px);
+  }
+
+  .tv-festive-sign {
+    font-size: clamp(20px, min(2.6vw, 4.7vh), 92px);
+  }
+
+  .tv-festive-hours {
+    margin-top: clamp(4px, 0.85vh, 18px);
+    font-size: clamp(13px, min(1.38vw, 2.5vh), 48px);
+  }
 }

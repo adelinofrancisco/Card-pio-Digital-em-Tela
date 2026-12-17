@@ -1,4 +1,7 @@
-foto/
+/foto/
+/images/
+/exports/
+/_ff_*/
 prompt_para_implementa_o_do_menu_digital.md
 node_modules/
 dist/

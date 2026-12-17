@@ -7,7 +7,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 /**
  * Indica se as variáveis de ambiente reais do Supabase estão configuradas.
  * Quando não estiverem (ex: primeiro arranque local), a app funciona em Modo Demonstração
- * com persistência em localStorage usando o cardápio completo do Restaurante Caseirinho.
+ * com persistência em localStorage usando o cardápio completo da 4E&F, Lda.
  */
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
@@ -21,8 +21,8 @@ export const supabase = isSupabaseConfigured
   : null;
 
 // --- Suporte transparente ao Modo Demonstração (localStorage) ---
-const DEMO_STORAGE_KEY = 'caseirinho_demo_menu_items_v1';
-const DEMO_SESSION_KEY = 'caseirinho_demo_session_v1';
+const DEMO_STORAGE_KEY = '4ef_demo_menu_items_v1';
+const DEMO_SESSION_KEY = '4ef_demo_session_v1';
 
 function readDemoItems() {
   try {
@@ -317,5 +317,33 @@ export const menuService = {
     if (!isSupabaseConfigured) {
       writeDemoItems(SEED_MENU_ITEMS);
     }
+  },
+
+  /**
+   * Subscreve atualizações em tempo real do cardápio (Supabase Realtime ou localStorage entre abas)
+   */
+  subscribeToChanges(onChange) {
+    if (isSupabaseConfigured && supabase) {
+      const channel = supabase
+        .channel('menu_items_live_sync')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'menu_items' },
+          () => onChange()
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    }
+
+    const handleStorage = (event) => {
+      if (event.key === DEMO_STORAGE_KEY) {
+        onChange();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   },
 };

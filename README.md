@@ -1,19 +1,23 @@
-# Menu Digital — Restaurante Caseirinho
+# Menu Digital Carrossel — 4E&F, Lda
 
-Aplicação web **Mobile-First** de Menu Digital acessível via QR Code com Painel Administrativo protegido, desenvolvida em **React (Vite)**, **Tailwind CSS** e **Supabase** para o **Restaurante Caseirinho** (Lubango - Centro-Comercial Millennium).
+Aplicação web de **Menu Carrossel para Ecrãs/TVs de Restaurante** + **Cardápio em Lista para Mesas (QR Code)** com Painel Administrativo protegido, desenvolvida em **React (Vite)**, **Tailwind CSS** e **Supabase** para a **4E&F, Lda** (Lubango - Centro-Comercial Millennium).
 
 ## Funcionalidades Principais
 
-- **Menu Público (`/`)**:
-  - Destaque automático para o **Prato do Dia** (ocultado automaticamente quando nenhum prato está ativo).
-  - Filtros rápidos por categoria (*Pratos Principais*, *Pequeno Almoço*, *Café & Chás*, *Sumos Naturais*, *Aperitivos*, *Sobremesas* e *Bebidas*) e barra de pesquisa em tempo real.
-  - Preços formatados em Kwanzas (`1.500,00 KZ`) e botão direto de encomenda via **WhatsApp (`+244 940 901 354`)**.
-- **Painel Administrativo (`/admin` e `/login`)**:
+- **Menu Carrossel para TVs (`/`):**
+  - Rotação automática com dois formatos: **Vitrine Dupla** (prato em destaque com foto grande + lista de produtos e preços da categoria) e **Modo Cinema** (1 prato gigante em tela cheia com fila dos próximos produtos).
+  - 3 paletas gastronómicas atraentes configuráveis em tempo real: **Brasa & Açafrão**, **Tropical & Esmeralda** e **Creme Gourmet**.
+  - Destaque automático inaugural para o **Prato do Dia**, velocidade configurável (`4s`, `6s`, `9s`, `14s`), filtro de categorias exibidas na TV, botão de **Tela Cheia (`F`)**, atalhos de teclado (`←`, `→`, `Espaço`) e **mini QR Code** no rodapé.
+  - Sincronização automática em tempo real com o painel `/admin`.
+- **Cardápio Completo em Lista (`/lista`):**
+  - Destaque para o **Prato do Dia**, pesquisa rápida e filtros por categoria para clientes no telemóvel.
+  - Preços formatados em Kwanzas (`1.500,00 KZ`).
+- **Painel Administrativo (`/admin` e `/login`):**
   - Autenticação protegida com **Supabase Auth**.
   - **Toggle exclusivo de Prato do Dia**: ativar um prato desativa automaticamente o anterior.
   - **Controlo rápido de stock**: marque itens como *Disponível* ou *Esgotado* com um clique sem os apagar.
   - **CRUD completo**: adicionar, editar e excluir itens (com galeria de fotos locais integrada).
-  - **Gerador de QR Code para impressão**: descarregue o cartão em PNG pronto a imprimir para as mesas.
+  - **Gerador de QR Code para impressão**: escolha entre apontar para `/lista` ou `/` e descarregue o cartão em PNG pronto a imprimir.
 
 ---
 
@@ -24,7 +28,7 @@ npm install
 npm run dev
 ```
 
-> **Modo Demonstração:** Se ainda não configurou o ficheiro `.env`, a aplicação arranca automaticamente com o cardápio completo do Restaurante Caseirinho guardado em `localStorage`, permitindo testar o menu público e o painel `/admin` de imediato.
+> **Modo Demonstração:** Se ainda não configurou o ficheiro `.env`, a aplicação arranca automaticamente com o cardápio completo da 4E&F, Lda guardado em `localStorage`, permitindo testar o menu público e o painel `/admin` de imediato.
 
 ---
 

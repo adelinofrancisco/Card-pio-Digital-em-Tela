@@ -9,9 +9,14 @@ export default function PratoDoDiaCard({ item }) {
   return (
     <section
       aria-label="Prato do Dia"
-      className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border border-amber-800/40 bg-gradient-to-br from-[#29170e] via-[#1d1009] to-[#160b06] p-1 shadow-2xl shadow-black/80"
+      className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#471612] via-[#2b100d] to-[#1a0908] p-1 shadow-2xl shadow-black/70"
     >
-      <div className="relative overflow-hidden rounded-[22px] bg-[#1c0f08]/95 p-5 sm:p-7">
+      <div className="relative overflow-hidden rounded-[22px] bg-[#240d0b]/95 p-5 sm:p-7">
+        <div
+          className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-[#E5383B]/20 blur-3xl"
+          aria-hidden="true"
+        />
+
         <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
           {/* Prato de cerâmica branca com aro refinado */}
           <div className="relative shrink-0">
@@ -27,16 +32,16 @@ export default function PratoDoDiaCard({ item }) {
                   <div className="flex h-full w-full flex-col items-center justify-center bg-stone-900 text-amber-300/70">
                     <Utensils className="h-8 w-8" />
                     <span className="mt-1 text-[9px] font-bold uppercase tracking-widest">
-                      Caseirinho
+                      4E&F, Lda
                     </span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Selo Prato do Dia em tom quente suave e elegante */}
-            <div className="absolute -left-1 top-1 inline-flex items-center gap-1 rounded-full bg-[#bf3626] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md ring-2 ring-[#1c0f08]">
-              <Flame className="h-3 w-3 fill-amber-200 text-amber-200" />
+            {/* Selo Prato do Dia vibrante */}
+            <div className="absolute -left-1 top-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#E5383B] to-[#F59E0B] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg ring-2 ring-[#240d0b]">
+              <Flame className="h-3 w-3 fill-amber-100 text-amber-100" />
               <span>PRATO DO DIA</span>
             </div>
 
@@ -48,8 +53,8 @@ export default function PratoDoDiaCard({ item }) {
 
           {/* Informações do Prato do Dia */}
           <div className="flex flex-1 flex-col text-center sm:text-left">
-            <div className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300/90 sm:justify-start">
-              <Sparkles className="h-3 w-3 text-amber-400" />
+            <div className="inline-flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 sm:justify-start">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               <span>Sugestão Especial • {item.categoria}</span>
             </div>
 
@@ -58,18 +63,18 @@ export default function PratoDoDiaCard({ item }) {
             </h2>
 
             {item.descricao && (
-              <p className="mt-1.5 text-xs leading-relaxed text-[#d9c8b8] sm:text-sm">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#ebd6c3] sm:text-sm">
                 {item.descricao}
               </p>
             )}
 
-            {/* Preço em badge acolhedor com tom âmbar suave */}
+            {/* Preço em destaque dourado */}
             <div className="mt-3.5 flex items-center justify-center sm:justify-start">
-              <div className="inline-flex items-baseline gap-2 rounded-xl border border-amber-600/35 bg-[#2a170d]/90 px-3.5 py-1.5 shadow-md">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200/75">
+              <div className="inline-flex items-baseline gap-2.5 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-1.5 text-[#2b0a07] shadow-lg">
+                <span className="text-[10px] font-black uppercase tracking-wider opacity-80">
                   Preço
                 </span>
-                <span className="font-sans text-xl font-black tracking-tight text-amber-300 sm:text-2xl">
+                <span className="font-sans text-xl font-black tracking-tight sm:text-2xl">
                   {formatKwanza(item.preco)}
                 </span>
               </div>

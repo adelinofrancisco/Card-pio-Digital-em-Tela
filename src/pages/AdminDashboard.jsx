@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
-  ExternalLink,
   Flame,
+  LayoutList,
   Loader2,
   LogOut,
   Pencil,
@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  Tv,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -233,10 +234,10 @@ export default function AdminDashboard() {
       )}
 
       {/* Cabeçalho do Painel */}
-      <header className="sticky top-0 z-30 border-b border-stone-800 bg-[#141816]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-amber-500/20 bg-[#1a0b0a]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#E5383B] to-[#F59E0B] text-white shadow-md">
               <UtensilsCrossed className="h-5 w-5" />
             </div>
             <div>
@@ -257,10 +258,18 @@ export default function AdminDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-[#E5383B]/20 to-[#F59E0B]/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:brightness-125 sm:text-sm"
+            >
+              <Tv className="h-4 w-4 text-amber-400" />
+              <span className="hidden sm:inline">Ecrã TV</span>
+            </Link>
+
+            <Link
+              to="/lista"
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900/80 px-3 py-2 text-xs font-semibold text-stone-200 transition hover:border-amber-500/50 hover:text-amber-300 sm:text-sm"
             >
-              <ExternalLink className="h-4 w-4" />
-              <span className="hidden sm:inline">Ver Menu</span>
+              <LayoutList className="h-4 w-4" />
+              <span className="hidden sm:inline">Menu Lista</span>
             </Link>
 
             <button
