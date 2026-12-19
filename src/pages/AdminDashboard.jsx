@@ -20,6 +20,7 @@ import AdminItemModal from '../components/AdminItemModal';
 import QRCodeModal from '../components/QRCodeModal';
 import { authService, isSupabaseConfigured, menuService } from '../lib/supabaseClient';
 import { formatKwanza, MENU_CATEGORIES, RESTAURANT_INFO } from '../lib/formatters';
+import { tvSyncService } from '../lib/tvSyncService';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -134,6 +135,7 @@ export default function AdminDashboard() {
     try {
       setBusyId(item.id);
       await menuService.setPratoDoDia(item.id, nextState);
+      tvSyncService.publishMenuRefresh();
       await loadItems();
       showToast(
         nextState
@@ -153,6 +155,7 @@ export default function AdminDashboard() {
     try {
       setBusyId(item.id);
       await menuService.toggleDisponibilidade(item.id, nextDisponivel);
+      tvSyncService.publishMenuRefresh();
       await loadItems();
       showToast(
         nextDisponivel
@@ -175,6 +178,7 @@ export default function AdminDashboard() {
       await menuService.createItem(payload);
       showToast(`"${payload.nome}" adicionado ao cardápio!`);
     }
+    tvSyncService.publishMenuRefresh();
     await loadItems();
   };
 
@@ -188,6 +192,7 @@ export default function AdminDashboard() {
     try {
       setBusyId(item.id);
       await menuService.deleteItem(item.id);
+      tvSyncService.publishMenuRefresh();
       await loadItems();
       showToast(`"${item.nome}" excluído do cardápio.`);
     } catch (err) {
@@ -204,6 +209,7 @@ export default function AdminDashboard() {
 
   const handleResetDemo = async () => {
     menuService.resetDemoData();
+    tvSyncService.publishMenuRefresh();
     await loadItems();
     showToast('Cardápio inicial restaurado.');
   };

@@ -1,4 +1,4 @@
-import { Check, EyeOff, MonitorPlay, Palette, QrCode, RotateCcw, SlidersHorizontal, Sparkles, Timer, X } from 'lucide-react';
+import { Check, EyeOff, MonitorPlay, Palette, QrCode, Radio, RotateCcw, SlidersHorizontal, Sparkles, Timer, X } from 'lucide-react';
 import { TV_THEMES } from '../../lib/tvThemes';
 
 const SPEED_OPTIONS = [
@@ -16,6 +16,7 @@ export default function CarouselSettingsModal({
   allCategories,
   onResetDefaults,
   onPreviewFestive,
+  syncStatus = 'local',
 }) {
   if (!isOpen) return null;
 
@@ -57,6 +58,18 @@ export default function CarouselSettingsModal({
               <p className="text-xs text-amber-200/75">
                 Personalize as cores, o ritmo e o visual para a tela do restaurante
               </p>
+              <span
+                className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold ${
+                  syncStatus === 'connected' ? 'text-emerald-300' : 'text-amber-300/85'
+                }`}
+              >
+                <Radio className="h-3 w-3" />
+                <span>
+                  {syncStatus === 'connected'
+                    ? 'Sincronização total em tempo real ativa entre todas as TVs (cenas, cores, formato e playlist)'
+                    : 'Sincronização total local ativa entre abas do navegador (cenas, cores, formato e playlist)'}
+                </span>
+              </span>
             </div>
           </div>
 
@@ -370,7 +383,6 @@ export default function CarouselSettingsModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onUpdateSettings({ showFestiveSlide: true });
                     onPreviewFestive();
                     onClose();
                   }}

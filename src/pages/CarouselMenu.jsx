@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
@@ -20,6 +20,12 @@ import {
 } from '../lib/formatters';
 import { menuService } from '../lib/supabaseClient';
 import {
+  pickSyncScene,
+  TV_SCENE_STORAGE_KEY,
+  TV_SETTINGS_STORAGE_KEY,
+  tvSyncService,
+} from '../lib/tvSyncService';
+import {
   buildCarouselSlides,
   buildCinemaTheme,
   buildGridSlides,
@@ -29,8 +35,30 @@ import {
   TV_THEMES,
 } from '../lib/tvThemes';
 
-const TV_SETTINGS_STORAGE_KEY = '4ef_tv_settings_v3';
 const LEGACY_SETTINGS_STORAGE_KEY = '4ef_tv_settings_v2';
+
+const INITIAL_SCENE = {
+  slideIndex: 0,
+  activeItemIndex: 0,
+  cinemaFlatIndex: 0,
+  gridSlideIndex: 0,
+  isPlaying: true,
+  manualTick: 0,
+};
+
+function loadInitialScene() {
+  if (typeof window === 'undefined') return { ...INITIAL_SCENE };
+  try {
+    const raw = window.sessionStorage.getItem(TV_SCENE_STORAGE_KEY);
+    if (raw) {
+      const clean = pickSyncScene(JSON.parse(raw));
+      if (clean) return clean;
+    }
+  } catch {
+    // Ignora erro de sessionStorage
+  }
+  return { ...INITIAL_SCENE };
+}
 
 const DEFAULT_SETTINGS = {
   layout: 'grid', // 'grid' | 'vitrine' | 'cinema'
@@ -103,6 +131,13 @@ function loadInitialSettings() {
 }
 
 export default function CarouselMenu() {
+  const isFixedScreen = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('fixo') === '1',
+    []
+  );
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -110,38 +145,180 @@ export default function CarouselMenu() {
   const [settings, setSettings] = useState(loadInitialSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [activeItemIndex, setActiveItemIndex] = useState(0);
-  const [cinemaFlatIndex, setCinemaFlatIndex] = useState(0);
-  const [gridSlideIndex, setGridSlideIndex] = useState(0);
-  const [manualTick, setManualTick] = useState(0);
+  const [scene, setScene] = useState(loadInitialScene);
+  const {
+    slideIndex,
+    activeItemIndex,
+    cinemaFlatIndex,
+    gridSlideIndex,
+    isPlaying,
+    manualTick,
+  } = scene;
 
-  const [isPlaying, setIsPlaying] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsDimmed, setControlsDimmed] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('local');
+  const [leaderState, setLeaderState] = useState(() => tvSyncService.getLeaderState());
 
-  const music = useYouTubeMusic();
+  const handlePublishPlaylist = useCallback((nextMusicState) => {
+    tvSyncService.publishPlaylist(nextMusicState);
+  }, []);
 
-  const updateSettings = useCallback((patch) => {
-    setSettings((prev) => {
+  const music = useYouTubeMusic({ onSyncPublish: handlePublishPlaylist });
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+
+  const musicRef = useRef(music);
+  musicRef.current = music;
+
+  const fetchMenuRef = useRef(null);
+
+  const updateScene = useCallback(
+    (updater, { sync = true } = {}) => {
+      const prev = sceneRef.current;
+      const patch = typeof updater === 'function' ? updater(prev) : updater;
+      if (!patch || typeof patch !== 'object') return prev;
       const next = { ...prev, ...patch };
+      sceneRef.current = next;
+      setScene(next);
+      try {
+        window.sessionStorage.setItem(TV_SCENE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignora erro de persistência de cena
+      }
+      if (sync && !isFixedScreen) {
+        tvSyncService.publishScene(next);
+      }
+      return next;
+    },
+    [isFixedScreen]
+  );
+
+  const updateSettings = useCallback(
+    (patch, scenePatch = null) => {
+      const next = { ...settingsRef.current, ...patch };
+      settingsRef.current = next;
+      setSettings(next);
       try {
         localStorage.setItem(TV_SETTINGS_STORAGE_KEY, JSON.stringify(next));
       } catch {
         // Ignora erro de persistência
       }
-      return next;
-    });
-  }, []);
+
+      let derivedScenePatch = scenePatch;
+      if (!derivedScenePatch && ('enabledCategories' in patch || 'showFestiveSlide' in patch)) {
+        const curr = sceneRef.current;
+        if ('enabledCategories' in patch) {
+          derivedScenePatch = {
+            slideIndex: 0,
+            activeItemIndex: 0,
+            cinemaFlatIndex: 0,
+            gridSlideIndex: 0,
+            manualTick: curr.manualTick + 1,
+          };
+        }
+      } else if (!derivedScenePatch && 'layout' in patch) {
+        derivedScenePatch = {
+          manualTick: sceneRef.current.manualTick + 1,
+        };
+      }
+
+      let nextScene = null;
+      if (derivedScenePatch) {
+        nextScene = { ...sceneRef.current, ...derivedScenePatch };
+        sceneRef.current = nextScene;
+        setScene(nextScene);
+        try {
+          window.sessionStorage.setItem(TV_SCENE_STORAGE_KEY, JSON.stringify(nextScene));
+        } catch {
+          // Ignora erro de sessionStorage
+        }
+      }
+
+      if (!isFixedScreen) {
+        tvSyncService.publishSettings(
+          next,
+          nextScene ? { scene: nextScene } : undefined
+        );
+      }
+    },
+    [isFixedScreen]
+  );
 
   const resetDefaults = useCallback(() => {
-    setSettings({ ...DEFAULT_SETTINGS });
-    try {
-      localStorage.setItem(TV_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
-    } catch {
-      // Ignora
-    }
-  }, []);
+    updateSettings(
+      { ...DEFAULT_SETTINGS },
+      {
+        ...INITIAL_SCENE,
+        manualTick: sceneRef.current.manualTick + 1,
+      }
+    );
+  }, [updateSettings]);
+
+  // Informa os pares quando um utilizador abre/fecha as configurações para pausar avanços automáticos
+  useEffect(() => {
+    if (isFixedScreen) return;
+    tvSyncService.setEditing(settingsOpen);
+    return () => tvSyncService.setEditing(false);
+  }, [settingsOpen, isFixedScreen]);
+
+  // Sincronização total em tempo real entre todas as telas (cenas, cores, formato e playlist)
+  useEffect(() => {
+    return tvSyncService.subscribe(
+      {
+        onSettingsChange: (remoteSettings) => {
+          if (isFixedScreen) return;
+          const safeTheme = TV_THEMES[remoteSettings.themeId]
+            ? remoteSettings.themeId
+            : DEFAULT_SETTINGS.themeId;
+          const merged = {
+            ...DEFAULT_SETTINGS,
+            ...remoteSettings,
+            themeId: safeTheme,
+          };
+          settingsRef.current = merged;
+          setSettings(merged);
+        },
+        onSceneChange: (remoteScene) => {
+          if (isFixedScreen) return;
+          const mergedScene = {
+            ...INITIAL_SCENE,
+            ...remoteScene,
+          };
+          sceneRef.current = mergedScene;
+          setScene(mergedScene);
+        },
+        onPlaylistChange: (remotePlaylist) => {
+          musicRef.current.applyRemotePlaylist(remotePlaylist);
+        },
+        onMenuRefresh: () => {
+          fetchMenuRef.current?.(true);
+        },
+        getSnapshot: () => ({
+          settings: settingsRef.current,
+          scene: sceneRef.current,
+          music: {
+            tracks: musicRef.current.tracks,
+            activeTrackId: musicRef.current.activeTrack?.id,
+            ytPlaylistIndex: musicRef.current.ytPlaylistIndex,
+            isShuffled: musicRef.current.isShuffled,
+            wantAutoPlay: musicRef.current.wantAutoPlay,
+          },
+        }),
+        onStatusChange: (status) => {
+          setSyncStatus(status);
+        },
+        onLeaderChange: (nextLeader) => {
+          setLeaderState(nextLeader);
+        },
+      },
+      { passive: isFixedScreen }
+    );
+  }, [isFixedScreen]);
 
   // Carregamento inicial + sincronização em tempo real
   useEffect(() => {
@@ -162,6 +339,7 @@ export default function CarouselMenu() {
       }
     }
 
+    fetchMenuRef.current = fetchMenu;
     fetchMenu(false);
 
     const unsubscribe = menuService.subscribeToChanges(() => fetchMenu(true));
@@ -169,6 +347,7 @@ export default function CarouselMenu() {
 
     return () => {
       active = false;
+      fetchMenuRef.current = null;
       unsubscribe();
       clearInterval(pollTimer);
     };
@@ -240,25 +419,39 @@ export default function CarouselMenu() {
   const totalGridSteps =
     hasFestiveStep && gridSlides.length > 0 ? gridSlides.length + 1 : gridSlides.length;
 
-  // Mantém índices dentro dos limites após atualizações ao vivo
+  // Mantém índices dentro dos limites após atualizações ao vivo (com ligeiro atraso para evitar conflito com pacotes remotos)
   useEffect(() => {
+    if (loading || error) return undefined;
+    const patch = {};
     if (slides.length > 0 && slideIndex >= slides.length) {
-      setSlideIndex(0);
-      setActiveItemIndex(0);
+      patch.slideIndex = 0;
+      patch.activeItemIndex = 0;
     }
-  }, [slides.length, slideIndex]);
-
-  useEffect(() => {
     if (totalCinemaSteps > 0 && cinemaFlatIndex >= totalCinemaSteps) {
-      setCinemaFlatIndex(0);
+      patch.cinemaFlatIndex = 0;
     }
-  }, [totalCinemaSteps, cinemaFlatIndex]);
-
-  useEffect(() => {
     if (totalGridSteps > 0 && gridSlideIndex >= totalGridSteps) {
-      setGridSlideIndex(0);
+      patch.gridSlideIndex = 0;
     }
-  }, [totalGridSteps, gridSlideIndex]);
+    if (Object.keys(patch).length === 0) return undefined;
+
+    const timer = setTimeout(() => {
+      updateScene(patch, { sync: leaderState.isLeader && !isFixedScreen });
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [
+    loading,
+    error,
+    slides.length,
+    slideIndex,
+    totalCinemaSteps,
+    cinemaFlatIndex,
+    totalGridSteps,
+    gridSlideIndex,
+    leaderState.isLeader,
+    isFixedScreen,
+    updateScene,
+  ]);
 
   // Pré-carrega a fotografia festiva para evitar clarões vermelhos na transição de ecrã
   useEffect(() => {
@@ -331,153 +524,167 @@ export default function CarouselMenu() {
         ? buildCinemaTheme(activeDynamicPalette)
         : TV_THEMES[settings.themeId] || TV_THEMES.esmeralda;
 
-  // Navegação do Carrossel
-  const goNextItem = useCallback(() => {
-    if (settings.layout === 'cinema') {
-      if (totalCinemaSteps === 0) return;
-      setCinemaFlatIndex((prev) => (prev + 1) % totalCinemaSteps);
-      return;
-    }
-    if (settings.layout === 'grid') {
-      if (totalGridSteps === 0) return;
-      setGridSlideIndex((prev) => (prev + 1) % totalGridSteps);
-      return;
-    }
+  // Navegação do Carrossel (qualquer ação manual ou automática do líder sincroniza todas as TVs)
+  const goNextItem = useCallback(
+    ({ manual = false } = {}) => {
+      const curr = sceneRef.current;
+      const tickPatch = manual ? { manualTick: curr.manualTick + 1 } : {};
+      const layout = settingsRef.current.layout;
 
-    if (slides.length === 0) return;
-    const slide = slides[slideIndex] || slides[0];
-    if (activeItemIndex + 1 < slide.items.length) {
-      setActiveItemIndex((prev) => prev + 1);
-    } else {
-      setSlideIndex((prev) => (prev + 1) % slides.length);
-      setActiveItemIndex(0);
-    }
-  }, [
-    settings.layout,
-    totalCinemaSteps,
-    totalGridSteps,
-    slides,
-    slideIndex,
-    activeItemIndex,
-  ]);
-
-  const goPrevItem = useCallback(() => {
-    if (settings.layout === 'cinema') {
-      if (totalCinemaSteps === 0) return;
-      setCinemaFlatIndex((prev) => (prev - 1 + totalCinemaSteps) % totalCinemaSteps);
-      return;
-    }
-    if (settings.layout === 'grid') {
-      if (totalGridSteps === 0) return;
-      setGridSlideIndex((prev) => (prev - 1 + totalGridSteps) % totalGridSteps);
-      return;
-    }
-
-    if (slides.length === 0) return;
-    if (activeItemIndex > 0) {
-      setActiveItemIndex((prev) => prev - 1);
-    } else {
-      const prevIdx = (slideIndex - 1 + slides.length) % slides.length;
-      setSlideIndex(prevIdx);
-      setActiveItemIndex(Math.max(0, slides[prevIdx].items.length - 1));
-    }
-  }, [
-    settings.layout,
-    totalCinemaSteps,
-    totalGridSteps,
-    slides,
-    slideIndex,
-    activeItemIndex,
-  ]);
-
-  const goNextSlide = useCallback(() => {
-    if (settings.layout === 'cinema' || settings.layout === 'grid') {
-      goNextItem();
-      setManualTick((t) => t + 1);
-      return;
-    }
-    if (slides.length === 0) return;
-    setSlideIndex((prev) => (prev + 1) % slides.length);
-    setActiveItemIndex(0);
-    setManualTick((t) => t + 1);
-  }, [settings.layout, goNextItem, slides.length]);
-
-  const goPrevSlide = useCallback(() => {
-    if (settings.layout === 'cinema' || settings.layout === 'grid') {
-      goPrevItem();
-      setManualTick((t) => t + 1);
-      return;
-    }
-    if (slides.length === 0) return;
-    setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length);
-    setActiveItemIndex(0);
-    setManualTick((t) => t + 1);
-  }, [settings.layout, goPrevItem, slides.length]);
-
-  const handleSelectCategory = useCallback(
-    (category) => {
-      if (category === 'Boas Festas') {
-        if (settings.layout === 'cinema') {
-          setCinemaFlatIndex(cinemaItems.length);
-        } else if (settings.layout === 'grid') {
-          setGridSlideIndex(gridSlides.length);
-        } else {
-          const festiveIdx = slides.findIndex((s) => s.type === 'festive');
-          if (festiveIdx >= 0) {
-            setSlideIndex(festiveIdx);
-            setActiveItemIndex(0);
-          }
-        }
-        setManualTick((t) => t + 1);
+      if (layout === 'cinema') {
+        if (totalCinemaSteps === 0) return;
+        updateScene({
+          cinemaFlatIndex: (curr.cinemaFlatIndex + 1) % totalCinemaSteps,
+          ...tickPatch,
+        });
+        return;
+      }
+      if (layout === 'grid') {
+        if (totalGridSteps === 0) return;
+        updateScene({
+          gridSlideIndex: (curr.gridSlideIndex + 1) % totalGridSteps,
+          ...tickPatch,
+        });
         return;
       }
 
-      if (settings.layout === 'cinema') {
-        if (category === 'Prato do Dia') {
-          setCinemaFlatIndex(0);
-        } else {
-          let foundIdx = cinemaItems.findIndex(
-            (i, idx) => i.categoria === category && !(idx === 0 && i.prato_do_dia)
-          );
-          if (foundIdx < 0) {
-            foundIdx = cinemaItems.findIndex((i) => i.categoria === category);
-          }
-          if (foundIdx >= 0) setCinemaFlatIndex(foundIdx);
-        }
-      } else if (settings.layout === 'grid') {
-        if (category === 'Prato do Dia') {
-          setGridSlideIndex(0);
-        } else {
-          const foundGridIdx = gridSlides.findIndex((s) =>
-            s.items.some((i) => i.categoria === category)
-          );
-          if (foundGridIdx >= 0) setGridSlideIndex(foundGridIdx);
-        }
+      if (slides.length === 0) return;
+      const safeSlideIdx = Math.min(curr.slideIndex, slides.length - 1);
+      const slide = slides[safeSlideIdx] || slides[0];
+      if (curr.activeItemIndex + 1 < slide.items.length) {
+        updateScene({
+          slideIndex: safeSlideIdx,
+          activeItemIndex: curr.activeItemIndex + 1,
+          ...tickPatch,
+        });
       } else {
-        const foundSlideIdx = slides.findIndex((s) => s.category === category);
-        if (foundSlideIdx >= 0) {
-          setSlideIndex(foundSlideIdx);
-          setActiveItemIndex(0);
-        }
+        updateScene({
+          slideIndex: (safeSlideIdx + 1) % slides.length,
+          activeItemIndex: 0,
+          ...tickPatch,
+        });
       }
-      setManualTick((t) => t + 1);
     },
-    [settings.layout, cinemaItems, gridSlides, slides]
+    [totalCinemaSteps, totalGridSteps, slides, updateScene]
   );
+
+  const goPrevItem = useCallback(
+    ({ manual = false } = {}) => {
+      const curr = sceneRef.current;
+      const tickPatch = manual ? { manualTick: curr.manualTick + 1 } : {};
+      const layout = settingsRef.current.layout;
+
+      if (layout === 'cinema') {
+        if (totalCinemaSteps === 0) return;
+        updateScene({
+          cinemaFlatIndex: (curr.cinemaFlatIndex - 1 + totalCinemaSteps) % totalCinemaSteps,
+          ...tickPatch,
+        });
+        return;
+      }
+      if (layout === 'grid') {
+        if (totalGridSteps === 0) return;
+        updateScene({
+          gridSlideIndex: (curr.gridSlideIndex - 1 + totalGridSteps) % totalGridSteps,
+          ...tickPatch,
+        });
+        return;
+      }
+
+      if (slides.length === 0) return;
+      const safeSlideIdx = Math.min(curr.slideIndex, slides.length - 1);
+      if (curr.activeItemIndex > 0) {
+        updateScene({
+          slideIndex: safeSlideIdx,
+          activeItemIndex: curr.activeItemIndex - 1,
+          ...tickPatch,
+        });
+      } else {
+        const prevIdx = (safeSlideIdx - 1 + slides.length) % slides.length;
+        updateScene({
+          slideIndex: prevIdx,
+          activeItemIndex: Math.max(0, slides[prevIdx].items.length - 1),
+          ...tickPatch,
+        });
+      }
+    },
+    [totalCinemaSteps, totalGridSteps, slides, updateScene]
+  );
+
+  const goNextSlide = useCallback(() => {
+    const layout = settingsRef.current.layout;
+    if (layout === 'cinema' || layout === 'grid') {
+      goNextItem({ manual: true });
+      return;
+    }
+    if (slides.length === 0) return;
+    const curr = sceneRef.current;
+    const safeSlideIdx = Math.min(curr.slideIndex, slides.length - 1);
+    updateScene({
+      slideIndex: (safeSlideIdx + 1) % slides.length,
+      activeItemIndex: 0,
+      manualTick: curr.manualTick + 1,
+    });
+  }, [goNextItem, slides.length, updateScene]);
+
+  const goPrevSlide = useCallback(() => {
+    const layout = settingsRef.current.layout;
+    if (layout === 'cinema' || layout === 'grid') {
+      goPrevItem({ manual: true });
+      return;
+    }
+    if (slides.length === 0) return;
+    const curr = sceneRef.current;
+    const safeSlideIdx = Math.min(curr.slideIndex, slides.length - 1);
+    updateScene({
+      slideIndex: (safeSlideIdx - 1 + slides.length) % slides.length,
+      activeItemIndex: 0,
+      manualTick: curr.manualTick + 1,
+    });
+  }, [goPrevItem, slides.length, updateScene]);
+
+  const handlePreviewFestive = useCallback(() => {
+    const curr = sceneRef.current;
+    const layout = settingsRef.current.layout;
+    let scenePatch = { manualTick: curr.manualTick + 1 };
+
+    if (layout === 'cinema' && cinemaItems.length > 0) {
+      scenePatch = { cinemaFlatIndex: cinemaItems.length, manualTick: curr.manualTick + 1 };
+    } else if (layout === 'grid' && gridSlides.length > 0) {
+      scenePatch = { gridSlideIndex: gridSlides.length, manualTick: curr.manualTick + 1 };
+    } else if (baseSlides.length > 0) {
+      scenePatch = {
+        slideIndex: baseSlides.length,
+        activeItemIndex: 0,
+        manualTick: curr.manualTick + 1,
+      };
+    }
+
+    updateSettings({ showFestiveSlide: true }, scenePatch);
+  }, [cinemaItems.length, gridSlides.length, baseSlides.length, updateSettings]);
 
   const gridPageSeconds = Math.max(settings.intervalSeconds * 2, 10);
   const festiveDurationSeconds = Math.max(settings.intervalSeconds * 2, 10);
 
-  // Temporizador automático do carrossel
+  // Temporizador automático conduzido pela tela líder para evitar conflitos e manter cenas & cores idênticas
   useEffect(() => {
-    if (!isPlaying || settingsOpen || loading || error) return;
+    if (
+      !isPlaying ||
+      settingsOpen ||
+      loading ||
+      error ||
+      (!isFixedScreen && (!leaderState.isLeader || leaderState.anyEditing))
+    ) {
+      return undefined;
+    }
+
     const totalCount =
       settings.layout === 'cinema'
         ? totalCinemaSteps
         : settings.layout === 'grid'
           ? totalGridSteps
           : slides.length;
-    if (totalCount === 0) return;
+    if (totalCount === 0) return undefined;
 
     const delayMs = isFestiveActive
       ? festiveDurationSeconds * 1000
@@ -486,7 +693,7 @@ export default function CarouselMenu() {
         : settings.intervalSeconds * 1000;
 
     const timeout = setTimeout(() => {
-      goNextItem();
+      goNextItem({ manual: false });
     }, delayMs);
 
     return () => clearTimeout(timeout);
@@ -495,6 +702,9 @@ export default function CarouselMenu() {
     settingsOpen,
     loading,
     error,
+    isFixedScreen,
+    leaderState.isLeader,
+    leaderState.anyEditing,
     settings.layout,
     settings.intervalSeconds,
     gridPageSeconds,
@@ -563,12 +773,10 @@ export default function CarouselMenu() {
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        goNextItem();
-        setManualTick((t) => t + 1);
+        goNextItem({ manual: true });
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        goPrevItem();
-        setManualTick((t) => t + 1);
+        goPrevItem({ manual: true });
       } else if (e.key === 'PageDown') {
         e.preventDefault();
         goNextSlide();
@@ -577,7 +785,7 @@ export default function CarouselMenu() {
         goPrevSlide();
       } else if (e.key === ' ') {
         e.preventDefault();
-        setIsPlaying((prev) => !prev);
+        updateScene((prev) => ({ isPlaying: !prev.isPlaying }));
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         music.togglePlay();
@@ -610,6 +818,7 @@ export default function CarouselMenu() {
     toggleFullscreen,
     toggleColorPause,
     updateSettings,
+    updateScene,
     music.togglePlay,
   ]);
 
@@ -647,8 +856,10 @@ export default function CarouselMenu() {
     const order = ['vitrine', 'cinema', 'grid'];
     const currentIdx = order.indexOf(settings.layout);
     const nextLayout = order[(currentIdx + 1) % order.length];
-    updateSettings({ layout: nextLayout });
-    setManualTick((t) => t + 1);
+    updateSettings(
+      { layout: nextLayout },
+      { manualTick: sceneRef.current.manualTick + 1 }
+    );
   }, [settings.layout, updateSettings]);
 
   return (
@@ -661,7 +872,7 @@ export default function CarouselMenu() {
         <CarouselHeader
           theme={theme}
           isPlaying={isPlaying}
-          onTogglePlay={() => setIsPlaying((prev) => !prev)}
+          onTogglePlay={() => updateScene((prev) => ({ isPlaying: !prev.isPlaying }))}
           onPrevSlide={goPrevSlide}
           onNextSlide={goNextSlide}
           isFullscreen={isFullscreen}
@@ -748,8 +959,10 @@ export default function CarouselMenu() {
             items={cinemaItems}
             activeFlatIndex={cinemaFlatIndex}
             onSelectFlatIndex={(idx) => {
-              setCinemaFlatIndex(idx);
-              setManualTick((t) => t + 1);
+              updateScene((prev) => ({
+                cinemaFlatIndex: idx,
+                manualTick: prev.manualTick + 1,
+              }));
             }}
             intervalSeconds={settings.intervalSeconds}
             isPlaying={isPlaying}
@@ -772,8 +985,10 @@ export default function CarouselMenu() {
             slide={currentSlide}
             activeItemIndex={activeItemIndex}
             onSelectItem={(idx) => {
-              setActiveItemIndex(idx);
-              setManualTick((t) => t + 1);
+              updateScene((prev) => ({
+                activeItemIndex: idx,
+                manualTick: prev.manualTick + 1,
+              }));
             }}
             theme={theme}
             intervalSeconds={settings.intervalSeconds}
@@ -828,7 +1043,8 @@ export default function CarouselMenu() {
         onUpdateSettings={updateSettings}
         allCategories={allAvailableCategories}
         onResetDefaults={resetDefaults}
-        onPreviewFestive={() => handleSelectCategory('Boas Festas')}
+        onPreviewFestive={handlePreviewFestive}
+        syncStatus={syncStatus}
       />
     </div>
   );

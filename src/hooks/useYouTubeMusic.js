@@ -13,6 +13,7 @@ import {
 const DEFAULT_MUSIC_STATE = {
   tracks: DEFAULT_YOUTUBE_TRACKS,
   activeTrackId: DEFAULT_YOUTUBE_TRACKS[0].id,
+  ytPlaylistIndex: 0,
   volume: 55,
   isMuted: false,
   isShuffled: true,
@@ -34,6 +35,7 @@ function loadSavedMusicState() {
     return {
       tracks: safeTracks,
       activeTrackId: hasActive ? parsed.activeTrackId : safeTracks[0].id,
+      ytPlaylistIndex: Math.max(0, Math.floor(Number(parsed.ytPlaylistIndex) || 0)),
       volume:
         typeof parsed.volume === 'number'
           ? Math.min(100, Math.max(0, Math.round(parsed.volume)))
@@ -60,7 +62,7 @@ function getYoutubeErrorMessage(code) {
   return 'Não foi possível reproduzir esta faixa do YouTube.';
 }
 
-export default function useYouTubeMusic() {
+export default function useYouTubeMusic({ onSyncPublish } = {}) {
   const [savedState, setSavedState] = useState(loadSavedMusicState);
   const [isApiReady, setIsApiReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -78,39 +80,74 @@ export default function useYouTubeMusic() {
 
   const playerHostRef = useRef(null);
   const playerRef = useRef(null);
+  const ytApiRef = useRef(null);
+  const onSyncPublishRef = useRef(onSyncPublish);
   const stateRef = useRef(savedState);
   const wantPlayRef = useRef(savedState.wantAutoPlay);
+  const lastTrackSyncAtRef = useRef(0);
+  const remoteApplyAtRef = useRef(0);
+  const loadedKeyRef = useRef('');
   const consecutiveFailuresRef = useRef(0);
   const playedHistoryRef = useRef(new Set([savedState.activeTrackId]));
   const autoplayCheckTimerRef = useRef(null);
 
+  onSyncPublishRef.current = onSyncPublish;
   stateRef.current = savedState;
 
   const activeTrack =
     savedState.tracks.find((t) => t.id === savedState.activeTrackId) || savedState.tracks[0];
 
-  const persistState = useCallback((updater) => {
-    setSavedState((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+  const scheduleAutoplayCheck = useCallback((player) => {
+    clearTimeout(autoplayCheckTimerRef.current);
+    autoplayCheckTimerRef.current = setTimeout(() => {
+      const YT = ytApiRef.current;
+      if (!playerRef.current || !YT) return;
+      const target = player || playerRef.current;
       try {
-        localStorage.setItem(YOUTUBE_MUSIC_STORAGE_KEY, JSON.stringify(next));
+        const st = target.getPlayerState?.();
+        if (
+          wantPlayRef.current &&
+          st !== YT.PlayerState.PLAYING &&
+          st !== YT.PlayerState.BUFFERING
+        ) {
+          setAutoplayBlocked(true);
+          setIsPlaying(false);
+        }
       } catch {
-        // Ignora erro de persistência local
+        // Ignora se player não estiver pronto
       }
-      return next;
-    });
+    }, 1800);
   }, []);
 
-  const loadTrackIntoPlayer = useCallback((player, track, shouldPlay) => {
+  const persistState = useCallback((updater, { sync = true } = {}) => {
+    const prev = stateRef.current;
+    const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+    stateRef.current = next;
+    setSavedState(next);
+    try {
+      localStorage.setItem(YOUTUBE_MUSIC_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignora erro de persistência local
+    }
+    if (sync) {
+      onSyncPublishRef.current?.(next);
+    }
+    return next;
+  }, []);
+
+  const loadTrackIntoPlayer = useCallback((player, track, shouldPlay, playlistIndex = 0) => {
     if (!player || !track) return;
     setErrorMessage('');
     setLiveTrackTitle('');
+    const safeIdx = Math.max(0, Math.floor(Number(playlistIndex) || 0));
+    loadedKeyRef.current = `${track.kind}:${track.ytId}:${safeIdx}`;
 
     try {
       if (track.kind === 'playlist') {
         const listPayload = {
           listType: 'playlist',
           list: track.ytId,
+          index: safeIdx,
         };
         if (shouldPlay) {
           player.loadPlaylist(listPayload);
@@ -168,6 +205,12 @@ export default function useYouTubeMusic() {
         const ytList = player.getPlaylist();
         const ytIdx = player.getPlaylistIndex?.() ?? -1;
         if (Array.isArray(ytList) && ytList.length > 1 && ytIdx + 1 < ytList.length) {
+          const nextIdx = ytIdx + 1;
+          const shouldPlay = typeof forcePlay === 'boolean' ? forcePlay : wantPlayRef.current;
+          lastTrackSyncAtRef.current = Date.now();
+          wantPlayRef.current = shouldPlay;
+          loadedKeyRef.current = `${current.kind}:${current.ytId}:${nextIdx}`;
+          persistState({ ytPlaylistIndex: nextIdx, wantAutoPlay: shouldPlay });
           player.nextVideo();
           return;
         }
@@ -176,10 +219,11 @@ export default function useYouTubeMusic() {
       const nextItem = pickNextTrack(tracks, activeTrackId, isShuffled);
       const shouldPlay = typeof forcePlay === 'boolean' ? forcePlay : wantPlayRef.current;
 
+      lastTrackSyncAtRef.current = Date.now();
       wantPlayRef.current = shouldPlay;
-      persistState({ activeTrackId: nextItem.id, wantAutoPlay: shouldPlay });
+      persistState({ activeTrackId: nextItem.id, ytPlaylistIndex: 0, wantAutoPlay: shouldPlay });
       if (player) {
-        loadTrackIntoPlayer(player, nextItem, shouldPlay);
+        loadTrackIntoPlayer(player, nextItem, shouldPlay, 0);
       }
     },
     [loadTrackIntoPlayer, persistState, pickNextTrack]
@@ -193,6 +237,7 @@ export default function useYouTubeMusic() {
     loadYouTubeIframeApi()
       .then((YT) => {
         if (cancelled || !playerHostRef.current) return;
+        ytApiRef.current = YT;
 
         const initial = stateRef.current;
         const initialTrack =
@@ -213,7 +258,9 @@ export default function useYouTubeMusic() {
         if (initialTrack.kind === 'playlist') {
           playerVars.listType = 'playlist';
           playerVars.list = initialTrack.ytId;
+          playerVars.index = Math.max(0, Number(initial.ytPlaylistIndex) || 0);
         }
+        loadedKeyRef.current = `${initialTrack.kind}:${initialTrack.ytId}:${Math.max(0, Number(initial.ytPlaylistIndex) || 0)}`;
 
         instance = new YT.Player(playerHostRef.current, {
           width: '200',
@@ -234,32 +281,32 @@ export default function useYouTubeMusic() {
                   iframe.title = 'Reprodutor de música ambiente YouTube';
                 }
 
-                event.target.setVolume(stateRef.current.volume);
-                if (stateRef.current.isMuted) {
+                const curr = stateRef.current;
+                const currTrack =
+                  curr.tracks.find((t) => t.id === curr.activeTrackId) || curr.tracks[0];
+                const currKey = `${currTrack.kind}:${currTrack.ytId}:${Math.max(0, Number(curr.ytPlaylistIndex) || 0)}`;
+
+                event.target.setVolume(curr.volume);
+                if (curr.isMuted) {
                   event.target.mute();
                 } else {
                   event.target.unMute();
                 }
 
-                if (initialTrack.kind === 'playlist' && typeof event.target.setShuffle === 'function') {
-                  event.target.setShuffle(stateRef.current.isShuffled);
-                }
+                if (currKey !== loadedKeyRef.current) {
+                  loadTrackIntoPlayer(event.target, currTrack, Boolean(curr.wantAutoPlay), curr.ytPlaylistIndex);
+                  if (curr.wantAutoPlay) {
+                    scheduleAutoplayCheck(event.target);
+                  }
+                } else {
+                  if (currTrack.kind === 'playlist' && typeof event.target.setShuffle === 'function') {
+                    event.target.setShuffle(curr.isShuffled);
+                  }
 
-                if (wantPlayRef.current) {
-                  event.target.playVideo();
-                  clearTimeout(autoplayCheckTimerRef.current);
-                  autoplayCheckTimerRef.current = setTimeout(() => {
-                    if (cancelled || !playerRef.current) return;
-                    const st = playerRef.current.getPlayerState?.();
-                    if (
-                      wantPlayRef.current &&
-                      st !== YT.PlayerState.PLAYING &&
-                      st !== YT.PlayerState.BUFFERING
-                    ) {
-                      setAutoplayBlocked(true);
-                      setIsPlaying(false);
-                    }
-                  }, 1800);
+                  if (wantPlayRef.current) {
+                    event.target.playVideo();
+                    scheduleAutoplayCheck(event.target);
+                  }
                 }
               } catch {
                 // Ignora se jogador desmontado
@@ -278,6 +325,24 @@ export default function useYouTubeMusic() {
                 setErrorMessage('');
                 const data = event.target.getVideoData?.();
                 if (data?.title) setLiveTrackTitle(data.title);
+                const curr = stateRef.current;
+                const currTrack =
+                  curr.tracks.find((t) => t.id === curr.activeTrackId) || curr.tracks[0];
+                if (
+                  currTrack?.kind === 'playlist' &&
+                  Date.now() - remoteApplyAtRef.current > 2000 &&
+                  typeof event.target.getPlaylistIndex === 'function'
+                ) {
+                  const actualIdx = event.target.getPlaylistIndex();
+                  if (
+                    Number.isFinite(actualIdx) &&
+                    actualIdx >= 0 &&
+                    actualIdx !== curr.ytPlaylistIndex
+                  ) {
+                    loadedKeyRef.current = `${currTrack.kind}:${currTrack.ytId}:${actualIdx}`;
+                    persistState({ ytPlaylistIndex: actualIdx });
+                  }
+                }
               } else if (st === YTState.BUFFERING) {
                 if (wantPlayRef.current) {
                   setIsBuffering(true);
@@ -293,7 +358,9 @@ export default function useYouTubeMusic() {
                 setIsBuffering(false);
                 const currentTracks = stateRef.current.tracks;
                 if (currentTracks.length > 1) {
-                  nextTrack(true);
+                  if (Date.now() - lastTrackSyncAtRef.current > 3500) {
+                    nextTrack(true);
+                  }
                 } else {
                   try {
                     event.target.seekTo(0, true);
@@ -312,7 +379,12 @@ export default function useYouTubeMusic() {
 
               const total = stateRef.current.tracks.length;
               consecutiveFailuresRef.current += 1;
-              if (total > 1 && consecutiveFailuresRef.current < total && wantPlayRef.current) {
+              if (
+                total > 1 &&
+                consecutiveFailuresRef.current < total &&
+                wantPlayRef.current &&
+                Date.now() - lastTrackSyncAtRef.current > 2000
+              ) {
                 nextTrack(true);
               }
             },
@@ -343,7 +415,7 @@ export default function useYouTubeMusic() {
       }
       playerRef.current = null;
     };
-  }, [nextTrack]);
+  }, [loadTrackIntoPlayer, nextTrack, persistState, scheduleAutoplayCheck]);
 
   const togglePlay = useCallback(() => {
     const player = playerRef.current;
@@ -351,7 +423,10 @@ export default function useYouTubeMusic() {
     wantPlayRef.current = nextPlay;
     setAutoplayBlocked(false);
     setErrorMessage('');
-    persistState({ wantAutoPlay: nextPlay });
+    persistState({
+      wantAutoPlay: nextPlay,
+      ...(nextPlay && stateRef.current.isMuted ? { isMuted: false } : {}),
+    });
 
     if (!player || !isApiReady) return;
 
@@ -359,7 +434,6 @@ export default function useYouTubeMusic() {
       if (nextPlay) {
         if (stateRef.current.isMuted) {
           player.unMute();
-          persistState({ isMuted: false });
         }
         player.setVolume(stateRef.current.volume);
         player.playVideo();
@@ -392,11 +466,12 @@ export default function useYouTubeMusic() {
       if (!target) return;
 
       consecutiveFailuresRef.current = 0;
+      lastTrackSyncAtRef.current = Date.now();
       playedHistoryRef.current.add(trackId);
       wantPlayRef.current = true;
       setAutoplayBlocked(false);
       setErrorMessage('');
-      persistState({ activeTrackId: trackId, wantAutoPlay: true, isMuted: false });
+      persistState({ activeTrackId: trackId, ytPlaylistIndex: 0, wantAutoPlay: true, isMuted: false });
 
       const player = playerRef.current;
       if (player && isApiReady) {
@@ -406,7 +481,7 @@ export default function useYouTubeMusic() {
         } catch {
           // Ignora
         }
-        loadTrackIntoPlayer(player, target, true);
+        loadTrackIntoPlayer(player, target, true, 0);
       }
     },
     [isApiReady, loadTrackIntoPlayer, persistState]
@@ -426,14 +501,32 @@ export default function useYouTubeMusic() {
     const { tracks, activeTrackId } = stateRef.current;
     if (tracks.length === 0) return;
 
+    const player = playerRef.current;
+    const current = tracks.find((t) => t.id === activeTrackId) || tracks[0];
+    if (current.kind === 'playlist' && player && isApiReady && typeof player.getPlaylistIndex === 'function') {
+      const ytIdx = player.getPlaylistIndex?.() ?? 0;
+      if (ytIdx > 0) {
+        const shouldPlay = wantPlayRef.current || isPlaying;
+        const prevYtIdx = ytIdx - 1;
+        lastTrackSyncAtRef.current = Date.now();
+        wantPlayRef.current = shouldPlay;
+        loadedKeyRef.current = `${current.kind}:${current.ytId}:${prevYtIdx}`;
+        persistState({ ytPlaylistIndex: prevYtIdx, wantAutoPlay: shouldPlay });
+        player.previousVideo();
+        return;
+      }
+    }
+
     const idx = tracks.findIndex((t) => t.id === activeTrackId);
     const prevIdx = (idx - 1 + tracks.length) % tracks.length;
     const prevItem = tracks[prevIdx];
     const shouldPlay = wantPlayRef.current || isPlaying;
 
-    persistState({ activeTrackId: prevItem.id, wantAutoPlay: shouldPlay });
+    lastTrackSyncAtRef.current = Date.now();
+    wantPlayRef.current = shouldPlay;
+    persistState({ activeTrackId: prevItem.id, ytPlaylistIndex: 0, wantAutoPlay: shouldPlay });
     if (playerRef.current && isApiReady) {
-      loadTrackIntoPlayer(playerRef.current, prevItem, shouldPlay);
+      loadTrackIntoPlayer(playerRef.current, prevItem, shouldPlay, 0);
     }
   }, [isApiReady, isPlaying, loadTrackIntoPlayer, persistState]);
 
@@ -441,7 +534,7 @@ export default function useYouTubeMusic() {
     (rawVol) => {
       const vol = Math.min(100, Math.max(0, Math.round(Number(rawVol) || 0)));
       const muted = vol === 0;
-      persistState({ volume: vol, isMuted: muted });
+      persistState({ volume: vol, isMuted: muted }, { sync: false });
       const player = playerRef.current;
       if (player && isApiReady) {
         try {
@@ -462,7 +555,7 @@ export default function useYouTubeMusic() {
   const toggleMute = useCallback(() => {
     const nextMuted = !savedState.isMuted;
     const restoredVol = !nextMuted && savedState.volume === 0 ? 50 : savedState.volume;
-    persistState({ isMuted: nextMuted, volume: restoredVol });
+    persistState({ isMuted: nextMuted, volume: restoredVol }, { sync: false });
 
     const player = playerRef.current;
     if (player && isApiReady) {
@@ -516,6 +609,7 @@ export default function useYouTubeMusic() {
         };
 
         consecutiveFailuresRef.current = 0;
+        lastTrackSyncAtRef.current = Date.now();
         playedHistoryRef.current.add(newTrack.id);
 
         if (autoPlay) {
@@ -527,7 +621,7 @@ export default function useYouTubeMusic() {
         persistState((prev) => ({
           ...prev,
           tracks: [newTrack, ...prev.tracks],
-          ...(autoPlay ? { activeTrackId: newTrack.id, wantAutoPlay: true, isMuted: false } : {}),
+          ...(autoPlay ? { activeTrackId: newTrack.id, ytPlaylistIndex: 0, wantAutoPlay: true, isMuted: false } : {}),
         }));
 
         if (autoPlay && playerRef.current && isApiReady) {
@@ -537,7 +631,7 @@ export default function useYouTubeMusic() {
           } catch {
             // Ignora
           }
-          loadTrackIntoPlayer(playerRef.current, newTrack, true);
+          loadTrackIntoPlayer(playerRef.current, newTrack, true, 0);
         }
 
         return { ok: true, track: newTrack };
@@ -607,10 +701,11 @@ export default function useYouTubeMusic() {
       persistState({
         tracks: filtered,
         activeTrackId: nextActive.id,
+        ...(removedActive ? { ytPlaylistIndex: 0 } : {}),
       });
 
       if (removedActive && playerRef.current && isApiReady) {
-        loadTrackIntoPlayer(playerRef.current, nextActive, wantPlayRef.current);
+        loadTrackIntoPlayer(playerRef.current, nextActive, wantPlayRef.current, 0);
       }
     },
     [isApiReady, loadTrackIntoPlayer, persistState]
@@ -619,16 +714,115 @@ export default function useYouTubeMusic() {
   const resetDefaultTracks = useCallback(() => {
     const first = DEFAULT_YOUTUBE_TRACKS[0];
     consecutiveFailuresRef.current = 0;
+    lastTrackSyncAtRef.current = Date.now();
     playedHistoryRef.current = new Set([first.id]);
     setErrorMessage('');
     persistState({
       tracks: DEFAULT_YOUTUBE_TRACKS,
       activeTrackId: first.id,
+      ytPlaylistIndex: 0,
     });
     if (playerRef.current && isApiReady) {
-      loadTrackIntoPlayer(playerRef.current, first, wantPlayRef.current);
+      loadTrackIntoPlayer(playerRef.current, first, wantPlayRef.current, 0);
     }
   }, [isApiReady, loadTrackIntoPlayer, persistState]);
+
+  const applyRemotePlaylist = useCallback(
+    (remotePlaylist) => {
+      if (!remotePlaylist || !Array.isArray(remotePlaylist.tracks) || remotePlaylist.tracks.length === 0) {
+        return;
+      }
+
+      const prev = stateRef.current;
+      const prevActive =
+        prev.tracks.find((t) => t.id === prev.activeTrackId) || prev.tracks[0];
+
+      const safeTracks = remotePlaylist.tracks.filter((t) => t && t.ytId && t.kind);
+      if (safeTracks.length === 0) return;
+
+      const hasActive = safeTracks.some((t) => t.id === remotePlaylist.activeTrackId);
+      const nextActiveId = hasActive ? remotePlaylist.activeTrackId : safeTracks[0].id;
+      const nextActive = safeTracks.find((t) => t.id === nextActiveId) || safeTracks[0];
+      const nextPlaylistIndex = Math.max(0, Math.floor(Number(remotePlaylist.ytPlaylistIndex) || 0));
+      const nextShuffled = remotePlaylist.isShuffled !== false;
+      const nextAutoPlay = Boolean(remotePlaylist.wantAutoPlay);
+
+      const nextState = {
+        ...prev,
+        tracks: safeTracks,
+        activeTrackId: nextActive.id,
+        ytPlaylistIndex: nextPlaylistIndex,
+        isShuffled: nextShuffled,
+        wantAutoPlay: nextAutoPlay,
+      };
+
+      const trackChanged =
+        !prevActive ||
+        prevActive.id !== nextActive.id ||
+        prevActive.ytId !== nextActive.ytId ||
+        prevActive.kind !== nextActive.kind;
+      const playlistIndexChanged =
+        !trackChanged &&
+        nextActive.kind === 'playlist' &&
+        nextPlaylistIndex !== Math.max(0, Math.floor(Number(prev.ytPlaylistIndex) || 0));
+      const playStateChanged = nextAutoPlay !== prev.wantAutoPlay;
+      const shuffleChanged = nextShuffled !== prev.isShuffled;
+
+      remoteApplyAtRef.current = Date.now();
+      if (trackChanged || playlistIndexChanged) {
+        lastTrackSyncAtRef.current = Date.now();
+        playedHistoryRef.current.add(nextActive.id);
+      }
+
+      wantPlayRef.current = nextAutoPlay;
+      persistState(nextState, { sync: false });
+
+      const player = playerRef.current;
+      if (!player || !isApiReady) return;
+
+      try {
+        player.setVolume(prev.volume);
+        if (prev.isMuted) {
+          player.mute();
+        } else {
+          player.unMute();
+        }
+
+        if (trackChanged) {
+          setAutoplayBlocked(false);
+          loadTrackIntoPlayer(player, nextActive, nextAutoPlay, nextPlaylistIndex);
+          if (nextAutoPlay) {
+            scheduleAutoplayCheck(player);
+          } else {
+            setIsBuffering(false);
+          }
+        } else if (playlistIndexChanged) {
+          loadedKeyRef.current = `${nextActive.kind}:${nextActive.ytId}:${nextPlaylistIndex}`;
+          if (nextAutoPlay && typeof player.playVideoAt === 'function') {
+            setAutoplayBlocked(false);
+            player.playVideoAt(nextPlaylistIndex);
+            scheduleAutoplayCheck(player);
+          } else {
+            loadTrackIntoPlayer(player, nextActive, nextAutoPlay, nextPlaylistIndex);
+          }
+        } else if (playStateChanged) {
+          if (nextAutoPlay) {
+            setAutoplayBlocked(false);
+            player.playVideo();
+            scheduleAutoplayCheck(player);
+          } else {
+            setIsBuffering(false);
+            player.pauseVideo();
+          }
+        } else if (shuffleChanged && nextActive.kind === 'playlist' && typeof player.setShuffle === 'function') {
+          player.setShuffle(nextShuffled);
+        }
+      } catch {
+        // Ignora erro transitório da IFrame API
+      }
+    },
+    [isApiReady, loadTrackIntoPlayer, persistState, scheduleAutoplayCheck]
+  );
 
   const displayTitle = liveTrackTitle || activeTrack?.title || 'Música Ambiente';
 
@@ -636,6 +830,8 @@ export default function useYouTubeMusic() {
     playerHostRef,
     tracks: savedState.tracks,
     activeTrack,
+    ytPlaylistIndex: savedState.ytPlaylistIndex,
+    wantAutoPlay: savedState.wantAutoPlay,
     displayTitle,
     isApiReady,
     isPlaying,
@@ -665,5 +861,6 @@ export default function useYouTubeMusic() {
     updateApiKey,
     performYouTubeSearch,
     clearSearch,
+    applyRemotePlaylist,
   };
 }

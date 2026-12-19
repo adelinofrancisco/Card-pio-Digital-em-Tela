@@ -141,3 +141,45 @@ insert into public.menu_items (nome, descricao, preco, categoria, imagem_url, pr
   ('Vinho Tinto 0,75cl Reserva da Fazenda', 'Garrafa de Vinho Tinto Reserva da Fazenda (0,75L).', 1100, 'Bebidas', '/images/pratos/vinho-tinto.jpg', false, true),
   ('Vinho Valmonte 1x250ml / Garrafa', 'Vinho Valmonte 250ml em garrafa.', 750, 'Bebidas', '/images/pratos/vinho-tinto.jpg', false, true),
   ('Vinho Tinto 0,75cl Mil Caminhos', 'Garrafa de Vinho Tinto Mil Caminhos (0,75L).', 1600, 'Bebidas', '/images/pratos/vinho-tinto.jpg', false, true);
+
+-- 4. Tabela de sincronização total partilhada entre múltiplas telas TV (cenas, cores, formato e playlist)
+create table if not exists public.tv_sync_state (
+  id text primary key default 'default',
+  updated_at timestamptz not null default now(),
+  updated_by text,
+  settings jsonb,
+  settings_updated_at bigint not null default 0,
+  scene jsonb,
+  scene_updated_at bigint not null default 0,
+  playlist jsonb,
+  playlist_updated_at bigint not null default 0
+);
+
+alter table public.tv_sync_state enable row level security;
+
+drop policy if exists "Leitura pública do estado TV" on public.tv_sync_state;
+drop policy if exists "Inserção pública do estado TV" on public.tv_sync_state;
+drop policy if exists "Atualização pública do estado TV" on public.tv_sync_state;
+
+create policy "Leitura pública do estado TV"
+  on public.tv_sync_state
+  for select
+  to anon, authenticated
+  using (true);
+
+create policy "Inserção pública do estado TV"
+  on public.tv_sync_state
+  for insert
+  to anon, authenticated
+  with check (true);
+
+create policy "Atualização pública do estado TV"
+  on public.tv_sync_state
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+insert into public.tv_sync_state (id)
+values ('default')
+on conflict (id) do nothing;
