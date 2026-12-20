@@ -6,10 +6,12 @@ import { RESTAURANT_INFO } from '../lib/formatters';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState(
-    isSupabaseConfigured ? '' : 'gerencia@4ef.ao'
+  const [email, setEmail] = useState(() =>
+    isSupabaseConfigured ? '' : authService.getDemoLoginEmail()
   );
-  const [password, setPassword] = useState(isSupabaseConfigured ? '' : 'demo1234');
+  const [password, setPassword] = useState(() =>
+    isSupabaseConfigured || authService.hasCustomDemoCredentials() ? '' : 'demo1234'
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 

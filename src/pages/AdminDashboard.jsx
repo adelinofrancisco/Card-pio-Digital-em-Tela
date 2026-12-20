@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Flame,
+  KeyRound,
   LayoutList,
   Loader2,
   LogOut,
@@ -16,6 +17,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import AdminCredentialsModal from '../components/AdminCredentialsModal';
 import AdminItemModal from '../components/AdminItemModal';
 import QRCodeModal from '../components/QRCodeModal';
 import { authService, isSupabaseConfigured, menuService } from '../lib/supabaseClient';
@@ -38,6 +40,7 @@ export default function AdminDashboard() {
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [credentialsModalOpen, setCredentialsModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -82,7 +85,11 @@ export default function AdminDashboard() {
     checkAuth();
 
     const unsubscribe = authService.onAuthStateChange((session) => {
-      if (!session) navigate('/login', { replace: true });
+      if (!session) {
+        navigate('/login', { replace: true });
+      } else if (session.user?.email) {
+        setUserEmail(session.user.email);
+      }
     });
 
     return () => {
@@ -285,6 +292,16 @@ export default function AdminDashboard() {
             >
               <QrCode className="h-4 w-4" />
               <span>QR Code</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCredentialsModalOpen(true)}
+              title="Alterar e-mail ou senha de acesso"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900/80 px-3 py-2 text-xs font-semibold text-stone-200 transition hover:border-amber-500/50 hover:text-amber-300 sm:text-sm"
+            >
+              <KeyRound className="h-4 w-4 text-amber-400" />
+              <span className="hidden md:inline">Credenciais</span>
             </button>
 
             <button
@@ -616,6 +633,26 @@ export default function AdminDashboard() {
       <QRCodeModal
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
+      />
+
+      <AdminCredentialsModal
+        isOpen={credentialsModalOpen}
+        onClose={() => setCredentialsModalOpen(false)}
+        currentEmail={userEmail}
+        onUpdated={(result) => {
+          if (result?.email) {
+            setUserEmail(result.email);
+          }
+          if (!result?.pendingEmail) {
+            showToast(
+              result?.passwordUpdated && result?.emailUpdated
+                ? 'E-mail e senha atualizados com sucesso!'
+                : result?.passwordUpdated
+                  ? 'Senha de acesso atualizada com sucesso!'
+                  : 'E-mail de acesso atualizado com sucesso!'
+            );
+          }
+        }}
       />
     </div>
   );

@@ -23,6 +23,49 @@ export const supabase = isSupabaseConfigured
 // --- Suporte transparente ao Modo Demonstração (localStorage) ---
 const DEMO_STORAGE_KEY = '4ef_demo_menu_items_v1';
 const DEMO_SESSION_KEY = '4ef_demo_session_v1';
+const DEMO_CREDENTIALS_KEY = '4ef_demo_credentials_v1';
+const DEFAULT_DEMO_CREDENTIALS = {
+  email: 'gerencia@4ef.ao',
+  password: 'demo1234',
+};
+
+function readDemoCredentials() {
+  try {
+    const raw = localStorage.getItem(DEMO_CREDENTIALS_KEY);
+    if (!raw) return { ...DEFAULT_DEMO_CREDENTIALS };
+    const parsed = JSON.parse(raw);
+    return {
+      email: parsed?.email ? String(parsed.email) : DEFAULT_DEMO_CREDENTIALS.email,
+      password: parsed?.password ? String(parsed.password) : DEFAULT_DEMO_CREDENTIALS.password,
+    };
+  } catch {
+    return { ...DEFAULT_DEMO_CREDENTIALS };
+  }
+}
+
+function translateAuthError(message) {
+  const msg = String(message || '');
+  const lower = msg.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return 'E-mail ou senha incorretos. Verifique as suas credenciais.';
+  }
+  if (lower.includes('at least 6 characters') || lower.includes('password should be at least')) {
+    return 'A nova senha deve ter pelo menos 6 caracteres.';
+  }
+  if (lower.includes('different from the old password')) {
+    return 'A nova senha deve ser diferente da senha atual.';
+  }
+  if (lower.includes('already been registered') || lower.includes('already exists')) {
+    return 'Este endereço de e-mail já está associado a outra conta.';
+  }
+  if (lower.includes('rate limit')) {
+    return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
+  }
+  if (lower.includes('unable to validate email') || lower.includes('invalid format')) {
+    return 'Introduza um endereço de e-mail válido.';
+  }
+  return msg || 'Não foi possível atualizar as credenciais.';
+}
 
 function readDemoItems() {
   try {
@@ -46,6 +89,20 @@ function writeDemoItems(items) {
  * Serviço de Autenticação (Supabase Auth + fallback de demonstração)
  */
 export const authService = {
+  getDemoLoginEmail() {
+    if (isSupabaseConfigured) return '';
+    return readDemoCredentials().email;
+  },
+
+  hasCustomDemoCredentials() {
+    if (isSupabaseConfigured) return false;
+    try {
+      return Boolean(localStorage.getItem(DEMO_CREDENTIALS_KEY));
+    } catch {
+      return false;
+    }
+  },
+
   async getSession() {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.getSession();
@@ -58,25 +115,158 @@ export const authService = {
   },
 
   async signInWithPassword(email, password) {
+    const cleanEmail = String(email || '').trim();
+    const cleanPassword = String(password || '');
+
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+        email: cleanEmail,
+        password: cleanPassword,
       });
-      if (error) throw error;
+      if (error) throw new Error(translateAuthError(error.message));
       return data.session;
     }
 
-    // Em modo demonstração, aceita qualquer credencial preenchida para testar o painel
-    if (!email || !password) {
+    // Em modo demonstração, valida quando já foram definidas credenciais personalizadas ou padrão
+    if (!cleanEmail || !cleanPassword) {
       throw new Error('Introduza o e-mail e a senha para entrar.');
     }
+
+    const hasCustom = this.hasCustomDemoCredentials();
+    if (hasCustom) {
+      const saved = readDemoCredentials();
+      if (
+        cleanEmail.toLowerCase() !== saved.email.toLowerCase() ||
+        cleanPassword !== saved.password
+      ) {
+        throw new Error('E-mail ou senha incorretos. Verifique as suas credenciais.');
+      }
+    } else {
+      localStorage.setItem(
+        DEMO_CREDENTIALS_KEY,
+        JSON.stringify({ email: cleanEmail, password: cleanPassword })
+      );
+    }
+
     const fakeSession = {
-      user: { email, role: 'authenticated' },
+      user: { email: cleanEmail, role: 'authenticated' },
       demo: true,
     };
     localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(fakeSession));
     return fakeSession;
+  },
+
+  async updateCredentials({ currentPassword, newEmail, newPassword }) {
+    const cleanCurrentPassword = String(currentPassword || '');
+    const cleanNewEmail = String(newEmail || '').trim();
+    const cleanNewPassword = String(newPassword || '');
+
+    if (!cleanCurrentPassword) {
+      throw new Error('Introduza a sua senha atual para confirmar a alteração.');
+    }
+
+    if (cleanNewPassword && cleanNewPassword.length < 6) {
+      throw new Error('A nova senha deve ter pelo menos 6 caracteres.');
+    }
+
+    if (cleanNewEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanNewEmail)) {
+      throw new Error('Introduza um endereço de e-mail válido.');
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+      const currentEmail = sessionData?.session?.user?.email;
+      if (sessionErr || !currentEmail) {
+        throw new Error('Sessão expirada. Inicie sessão novamente.');
+      }
+
+      const emailChanged =
+        Boolean(cleanNewEmail) &&
+        cleanNewEmail.toLowerCase() !== currentEmail.toLowerCase();
+      const passwordChanged = Boolean(cleanNewPassword);
+
+      if (!emailChanged && !passwordChanged) {
+        throw new Error('Altere o e-mail ou introduza uma nova senha diferente da atual.');
+      }
+
+      const { error: reauthErr } = await supabase.auth.signInWithPassword({
+        email: currentEmail,
+        password: cleanCurrentPassword,
+      });
+      if (reauthErr) {
+        throw new Error('A senha atual está incorreta.');
+      }
+
+      const updates = {};
+      if (emailChanged) updates.email = cleanNewEmail;
+      if (passwordChanged) updates.password = cleanNewPassword;
+
+      const emailRedirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+
+      const { data, error } = await supabase.auth.updateUser(
+        updates,
+        emailRedirectTo ? { emailRedirectTo } : undefined
+      );
+      if (error) {
+        throw new Error(translateAuthError(error.message));
+      }
+
+      const updatedUser = data?.user;
+      const confirmedEmail = updatedUser?.email || currentEmail;
+      const pendingEmail =
+        updatedUser?.new_email &&
+        updatedUser.new_email.toLowerCase() !== confirmedEmail.toLowerCase()
+          ? updatedUser.new_email
+          : emailChanged && confirmedEmail.toLowerCase() !== cleanNewEmail.toLowerCase()
+            ? cleanNewEmail
+            : null;
+
+      return {
+        email: confirmedEmail,
+        pendingEmail,
+        passwordUpdated: passwordChanged,
+        emailUpdated: emailChanged && !pendingEmail,
+      };
+    }
+
+    // Fallback local (Modo Demonstração)
+    const rawSession = localStorage.getItem(DEMO_SESSION_KEY);
+    const parsedSession = rawSession ? JSON.parse(rawSession) : null;
+    const saved = readDemoCredentials();
+    const currentEmail = parsedSession?.user?.email || saved.email;
+
+    if (cleanCurrentPassword !== saved.password) {
+      throw new Error('A senha atual está incorreta.');
+    }
+
+    const emailChanged =
+      Boolean(cleanNewEmail) &&
+      cleanNewEmail.toLowerCase() !== currentEmail.toLowerCase();
+    const passwordChanged = Boolean(cleanNewPassword);
+
+    if (!emailChanged && !passwordChanged) {
+      throw new Error('Altere o e-mail ou introduza uma nova senha diferente da atual.');
+    }
+
+    const nextCreds = {
+      email: emailChanged ? cleanNewEmail : currentEmail,
+      password: passwordChanged ? cleanNewPassword : saved.password,
+    };
+    localStorage.setItem(DEMO_CREDENTIALS_KEY, JSON.stringify(nextCreds));
+
+    const nextSession = {
+      user: { email: nextCreds.email, role: 'authenticated' },
+      demo: true,
+    };
+    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(nextSession));
+
+    return {
+      email: nextCreds.email,
+      pendingEmail: null,
+      passwordUpdated: passwordChanged,
+      emailUpdated: emailChanged,
+    };
   },
 
   async signOut() {
