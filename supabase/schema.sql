@@ -183,3 +183,44 @@ create policy "Atualização pública do estado TV"
 insert into public.tv_sync_state (id)
 values ('default')
 on conflict (id) do nothing;
+
+-- 5. Bucket opcional no Supabase Storage para guardar fotos carregadas do dispositivo
+do $$
+begin
+  insert into storage.buckets (id, name, public)
+  values ('menu-images', 'menu-images', true)
+  on conflict (id) do update set public = true;
+
+  drop policy if exists "Leitura pública de fotos do menu" on storage.objects;
+  drop policy if exists "Upload autenticado de fotos do menu" on storage.objects;
+  drop policy if exists "Atualização autenticada de fotos do menu" on storage.objects;
+  drop policy if exists "Exclusão autenticada de fotos do menu" on storage.objects;
+
+  create policy "Leitura pública de fotos do menu"
+    on storage.objects
+    for select
+    to anon, authenticated
+    using (bucket_id = 'menu-images');
+
+  create policy "Upload autenticado de fotos do menu"
+    on storage.objects
+    for insert
+    to authenticated
+    with check (bucket_id = 'menu-images');
+
+  create policy "Atualização autenticada de fotos do menu"
+    on storage.objects
+    for update
+    to authenticated
+    using (bucket_id = 'menu-images')
+    with check (bucket_id = 'menu-images');
+
+  create policy "Exclusão autenticada de fotos do menu"
+    on storage.objects
+    for delete
+    to authenticated
+    using (bucket_id = 'menu-images');
+exception
+  when others then
+    null;
+end $$;

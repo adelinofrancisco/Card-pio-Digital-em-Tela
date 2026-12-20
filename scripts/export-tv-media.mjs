@@ -77,6 +77,18 @@ async function resolveImagePath(imagemUrl, cacheDir, index) {
     return fs.existsSync(localPath) ? localPath : null;
   }
 
+  const dataMatch = imagemUrl.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+  if (dataMatch) {
+    try {
+      const ext = dataMatch[1].toLowerCase() === 'jpeg' ? 'jpg' : dataMatch[1].toLowerCase();
+      const target = path.join(cacheDir, `inline-${index}.${ext}`);
+      fs.writeFileSync(target, Buffer.from(dataMatch[2], 'base64'));
+      return target;
+    } catch {
+      return null;
+    }
+  }
+
   if (/^https?:\/\//i.test(imagemUrl)) {
     try {
       const res = await fetch(imagemUrl);
