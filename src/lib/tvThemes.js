@@ -630,3 +630,273 @@ export function buildGridSlides(items, enabledCategories = null, pratoDoDia = nu
     };
   });
 }
+
+export const TV_SPEED_OPTIONS = [
+  { seconds: 2, label: '2s', hint: 'Turbo' },
+  { seconds: 3, label: '3s', hint: 'Rápido' },
+  { seconds: 5, label: '5s', hint: 'Equilibrado' },
+  { seconds: 8, label: '8s', hint: 'Calmo' },
+];
+
+export const TV_GRID_SPEED_OPTIONS = [
+  { seconds: 4, label: '4s', hint: 'Rápido' },
+  { seconds: 6, label: '6s', hint: 'Equilibrado' },
+  { seconds: 9, label: '9s', hint: 'Confortável' },
+  { seconds: 14, label: '14s', hint: 'Calmo' },
+];
+
+export const TV_INITIAL_SCENE = {
+  slideIndex: 0,
+  activeItemIndex: 0,
+  cinemaFlatIndex: 0,
+  gridSlideIndex: 0,
+  isPlaying: true,
+  manualTick: 0,
+};
+
+export function normalizeAnnouncement(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || '').trim();
+  if (!id || id === 'natal') return null;
+  const title = String(raw.title || '').trim();
+  const message = String(raw.message || '').trim();
+  const imageUrl = String(raw.imageUrl || '').trim();
+  if (!title && !message && !imageUrl) return null;
+
+  return {
+    id,
+    tag: String(raw.tag || '').trim().slice(0, 32),
+    title: title.slice(0, 120),
+    message: message.slice(0, 480),
+    imageUrl,
+    footerNote: String(raw.footerNote || '').trim().slice(0, 120),
+    createdAt: Number(raw.createdAt) || 0,
+  };
+}
+
+export function normalizeAnnouncements(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const result = [];
+  for (const entry of list) {
+    const clean = normalizeAnnouncement(entry);
+    if (!clean || seen.has(clean.id)) continue;
+    seen.add(clean.id);
+    result.push(clean);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+
+export const DEFAULT_TV_SETTINGS = {
+  layout: 'grid', // 'grid' | 'vitrine' | 'cinema'
+  themeId: 'esmeralda',
+  customColors: { ...DEFAULT_CUSTOM_COLORS },
+  fontSize: 'normal', // 'normal' | 'medium' | 'large' | 'xlarge'
+  intervalSeconds: 5,
+  gridIntervalSeconds: 6,
+  enabledCategories: [], // [] = todas
+  showQrBadge: true,
+  autoColorChange: true,
+  lockedColorCategory: null,
+  showFestiveSlide: true,
+  activeAnnouncementId: 'natal',
+  announcements: [],
+};
+
+export function normalizeTvSettings(raw, fallback = DEFAULT_TV_SETTINGS) {
+  const safeLayout =
+    raw?.layout === 'vitrine' || raw?.layout === 'cinema' || raw?.layout === 'grid'
+      ? raw.layout
+      : fallback.layout;
+  const safeTheme = TV_THEMES[raw?.themeId] ? raw.themeId : fallback.themeId;
+  const safeFontSize = TV_FONT_SCALES[raw?.fontSize] ? raw.fontSize : fallback.fontSize;
+  const rawSeconds = Number(raw?.intervalSeconds);
+  const safeInterval =
+    !Number.isNaN(rawSeconds) && rawSeconds >= 2 && rawSeconds <= 60
+      ? Math.round(rawSeconds)
+      : fallback.intervalSeconds;
+  const rawGridSeconds = Number(raw?.gridIntervalSeconds);
+  const safeGridInterval =
+    !Number.isNaN(rawGridSeconds) && rawGridSeconds >= 3 && rawGridSeconds <= 60
+      ? Math.round(rawGridSeconds)
+      : fallback.gridIntervalSeconds ?? 6;
+  const safeAnnouncements = normalizeAnnouncements(
+    raw?.announcements ?? fallback.announcements
+  );
+  const rawActiveId = String(
+    raw?.activeAnnouncementId ?? fallback.activeAnnouncementId ?? 'natal'
+  ).trim();
+  const hasMatchingAd =
+    rawActiveId && rawActiveId !== 'natal' && safeAnnouncements.some((a) => a.id === rawActiveId);
+
+  return {
+    ...DEFAULT_TV_SETTINGS,
+    ...raw,
+    layout: safeLayout,
+    themeId: safeTheme,
+    fontSize: safeFontSize,
+    intervalSeconds: safeInterval,
+    gridIntervalSeconds: safeGridInterval,
+    enabledCategories: Array.isArray(raw?.enabledCategories) ? raw.enabledCategories : [],
+    showQrBadge: raw?.showQrBadge !== false,
+    autoColorChange: raw?.autoColorChange !== false,
+    lockedColorCategory: raw?.lockedColorCategory ?? null,
+    showFestiveSlide: raw?.showFestiveSlide !== false,
+    activeAnnouncementId: hasMatchingAd ? rawActiveId : 'natal',
+    announcements: safeAnnouncements,
+    customColors: normalizeCustomColors(raw?.customColors || fallback.customColors),
+  };
+}
+
+export function loadSavedTvSettings(
+  storageKey,
+  { legacyStorageKey = '4ef_tv_settings_v2', applyUrlParams = false } = {}
+) {
+  let saved = { ...DEFAULT_TV_SETTINGS, customColors: { ...DEFAULT_CUSTOM_COLORS } };
+  let hadSavedCustomColors = false;
+
+  if (typeof window !== 'undefined' && storageKey) {
+    try {
+      const rawV3 = localStorage.getItem(storageKey);
+      if (rawV3) {
+        const parsed = JSON.parse(rawV3);
+        hadSavedCustomColors = Boolean(parsed?.customColors);
+        saved = { ...DEFAULT_TV_SETTINGS, ...parsed };
+      } else if (legacyStorageKey) {
+        const rawLegacy = localStorage.getItem(legacyStorageKey);
+        if (rawLegacy) {
+          const parsedLegacy = JSON.parse(rawLegacy);
+          hadSavedCustomColors = Boolean(parsedLegacy?.customColors);
+          saved = {
+            ...DEFAULT_TV_SETTINGS,
+            ...parsedLegacy,
+            layout: DEFAULT_TV_SETTINGS.layout,
+            themeId: DEFAULT_TV_SETTINGS.themeId,
+          };
+        }
+      }
+    } catch {
+      // Ignora erro de localStorage
+    }
+  }
+
+  if (!hadSavedCustomColors && saved.themeId && TV_THEMES[saved.themeId]) {
+    const seeded = getStaticThemeCinemaPalette(saved.themeId);
+    saved.customColors = {
+      bg: seeded.bg,
+      pill: seeded.pill,
+      sticker: seeded.sticker,
+    };
+  }
+
+  if (applyUrlParams && typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const modo = params.get('modo');
+    const tema = params.get('tema');
+    const tempo = Number(params.get('tempo'));
+    const categoria = params.get('categoria');
+
+    if (modo === 'vitrine' || modo === 'cinema' || modo === 'grid') {
+      saved.layout = modo;
+    } else if (modo === 'grelha' || modo === '3x3' || modo === '6x3' || modo === 'tabela') {
+      saved.layout = 'grid';
+    }
+    if (tema && TV_THEMES[tema]) {
+      saved.themeId = tema;
+      const temaPalette = getStaticThemeCinemaPalette(tema);
+      saved.customColors = {
+        bg: temaPalette.bg,
+        pill: temaPalette.pill,
+        sticker: temaPalette.sticker,
+      };
+    }
+    const cor1 = params.get('cor1') ?? params.get('bg');
+    const cor2 = params.get('cor2') ?? params.get('pill');
+    const cor3 = params.get('cor3') ?? params.get('sticker');
+    if (cor1 || cor2 || cor3) {
+      saved.customColors = {
+        bg: normalizeHexColor(cor1, saved.customColors.bg),
+        pill: normalizeHexColor(cor2, saved.customColors.pill),
+        sticker: normalizeHexColor(cor3, saved.customColors.sticker),
+      };
+      saved.autoColorChange = false;
+    }
+    if (!Number.isNaN(tempo) && tempo >= 2 && tempo <= 60) {
+      saved.intervalSeconds = Math.round(tempo);
+    }
+    if (categoria) {
+      saved.enabledCategories = categoria
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    if (params.get('cor') === 'fixa') saved.autoColorChange = false;
+    const letra = params.get('letra');
+    if (letra && TV_FONT_SCALES[letra]) saved.fontSize = letra;
+  }
+
+  return normalizeTvSettings(saved);
+}
+
+/**
+ * Calcula todos os slides e listas sincronizadas de Vitrine, Cinema e Grelha 3×3
+ * a partir dos itens disponíveis e das configurações da TV.
+ */
+export function buildAllTvLayoutData(items, settings) {
+  const safeItems = Array.isArray(items) ? items.filter((i) => i && i.disponivel !== false) : [];
+  const pratoDoDia = safeItems.find((item) => item.prato_do_dia && item.disponivel) || null;
+  const present = new Set(safeItems.map((item) => item.categoria).filter(Boolean));
+  const ordered = MENU_CATEGORIES.filter((cat) => present.has(cat));
+  const extras = Array.from(present).filter((cat) => !MENU_CATEGORIES.includes(cat));
+  const allAvailableCategories = [...ordered, ...extras];
+
+  const baseSlides = buildCarouselSlides(safeItems, settings.enabledCategories, pratoDoDia);
+  const hasFestiveStep = settings.showFestiveSlide !== false;
+  const slides =
+    !hasFestiveStep || baseSlides.length === 0
+      ? baseSlides
+      : [
+          ...baseSlides,
+          {
+            id: 'natal-boas-festas',
+            type: 'festive',
+            category: 'Boas Festas',
+            title: 'Feliz Natal & Boas Festas',
+            subtitle: '4E&F, Lda',
+            items: [{ id: 'festive-item' }],
+            pageIndex: 1,
+            totalPages: 1,
+          },
+        ];
+
+  const gridSlides = buildGridSlides(safeItems, settings.enabledCategories, pratoDoDia);
+  const enabledSet =
+    settings.enabledCategories && settings.enabledCategories.length > 0
+      ? new Set(settings.enabledCategories)
+      : null;
+
+  const cinemaOrdered = [];
+  for (const cat of allAvailableCategories) {
+    if (enabledSet && !enabledSet.has(cat)) continue;
+    cinemaOrdered.push(...safeItems.filter((i) => i.categoria === cat));
+  }
+  const cinemaItems =
+    pratoDoDia && (!enabledSet || enabledSet.has(pratoDoDia.categoria))
+      ? [pratoDoDia, ...cinemaOrdered.filter((i) => i.id !== pratoDoDia.id)]
+      : cinemaOrdered;
+
+  return {
+    pratoDoDia,
+    allAvailableCategories,
+    baseSlides,
+    slides,
+    gridSlides,
+    cinemaItems,
+    hasFestiveStep,
+    totalCinemaSteps:
+      hasFestiveStep && cinemaItems.length > 0 ? cinemaItems.length + 1 : cinemaItems.length,
+    totalGridSteps:
+      hasFestiveStep && gridSlides.length > 0 ? gridSlides.length + 1 : gridSlides.length,
+  };
+}

@@ -35,8 +35,8 @@ function GridPageSheet({ slide, theme, mode, orderRanks, isInitialMount }) {
 
         const colClass = `magic-col-${idx % 3}`;
         const cardDelay = isExiting
-          ? Math.round(rank * 22)
-          : (isInitialMount ? 40 : 760) + Math.round(rank * 72);
+          ? Math.round(rank * 16)
+          : (isInitialMount ? 30 : 480) + Math.round(rank * 44);
 
         return (
           <article
@@ -167,7 +167,7 @@ export default function CarouselGridSlide({
     if (transition.prev === null) return undefined;
     const timeout = setTimeout(() => {
       setTransition((curr) => ({ ...curr, prev: null }));
-    }, 740);
+    }, 520);
     return () => clearTimeout(timeout);
   }, [transition.animId, transition.prev]);
 

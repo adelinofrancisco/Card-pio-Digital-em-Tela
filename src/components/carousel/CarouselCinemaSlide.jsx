@@ -130,26 +130,46 @@ export default function CarouselCinemaSlide({
         {/* Prato em grande destaque com entrada fluida + flutuação leve */}
         <div className="tv-cinema-plate-col relative order-1 flex items-center justify-center">
           {nextItem && (
-            <button
-              type="button"
-              onClick={() => onSelectFlatIndex(nextIndex)}
-              title={`A seguir: ${nextItem.nome}`}
-              aria-label={`Ver próximo prato: ${nextItem.nome}`}
-              className="absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(18vw,28vh)] -translate-y-[70%] opacity-60 blur-[1.5px] transition duration-500 hover:opacity-95 hover:blur-0 sm:block"
-            >
-              <div
-                key={`next-${nextItem.id}-${safeIndex}`}
-                className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
-                style={{ animationDelay: '150ms' }}
+            onSelectFlatIndex ? (
+              <button
+                type="button"
+                onClick={() => onSelectFlatIndex(nextIndex)}
+                title={`A seguir: ${nextItem.nome}`}
+                aria-label={`Ver próximo prato: ${nextItem.nome}`}
+                className="absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(18vw,28vh)] -translate-y-[70%] opacity-60 blur-[1.5px] transition duration-500 hover:opacity-95 hover:blur-0 sm:block"
               >
-                <DishPhoto
-                  src={nextItem.imagem_url}
-                  alt={nextItem.nome}
-                  categoria={nextItem.categoria}
-                  iconClassName="h-[34%] w-[34%]"
-                />
+                <div
+                  key={`next-${nextItem.id}-${safeIndex}`}
+                  className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
+                  style={{ animationDelay: '150ms' }}
+                >
+                  <DishPhoto
+                    src={nextItem.imagem_url}
+                    alt={nextItem.nome}
+                    categoria={nextItem.categoria}
+                    iconClassName="h-[34%] w-[34%]"
+                  />
+                </div>
+              </button>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(18vw,28vh)] -translate-y-[70%] opacity-60 blur-[1.5px] sm:block"
+              >
+                <div
+                  key={`next-${nextItem.id}-${safeIndex}`}
+                  className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
+                  style={{ animationDelay: '150ms' }}
+                >
+                  <DishPhoto
+                    src={nextItem.imagem_url}
+                    alt={nextItem.nome}
+                    categoria={nextItem.categoria}
+                    iconClassName="h-[34%] w-[34%]"
+                  />
+                </div>
               </div>
-            </button>
+            )
           )}
 
           <div className={isPlaying ? 'animate-gentle-float relative z-10' : 'relative z-10'}>

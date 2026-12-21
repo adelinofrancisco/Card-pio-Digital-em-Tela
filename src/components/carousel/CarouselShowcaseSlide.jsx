@@ -282,15 +282,72 @@ export default function CarouselShowcaseSlide({
             </p>
           </div>
 
-          <div className={`tv-showcase-meta text-right text-xs font-semibold ${theme.textMuted}`}>
-            <span className="hidden sm:inline">Toque num prato para destacar</span>
-          </div>
+          {onSelectItem && (
+            <div className={`tv-showcase-meta text-right text-xs font-semibold ${theme.textMuted}`}>
+              <span className="hidden sm:inline">Toque num prato para destacar</span>
+            </div>
+          )}
         </div>
 
         {/* Cartões dos Produtos e Preços em cascata */}
         <div className="tv-showcase-list relative flex flex-1 flex-col justify-between gap-2.5 min-h-0 sm:gap-3">
           {slide.items.map((item, idx) => {
             const isSelected = idx === safeIndex;
+            const rowClasses = `tv-showcase-row group flex flex-1 items-center gap-3.5 rounded-2xl border p-2.5 text-left transition-all duration-300 sm:gap-4 sm:p-3 ${
+              isSelected
+                ? `${theme.cardActiveBg} scale-[1.01]`
+                : `${theme.cardBg}${onSelectItem ? ' hover:scale-[1.005]' : ''}`
+            }`;
+            const rowContent = (
+              <>
+                {/* Miniatura apetitosa */}
+                <div className="tv-showcase-thumb relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-amber-300/30 bg-stone-900 shadow-md">
+                  <DishPhoto
+                    src={item.imagem_url}
+                    alt={item.nome}
+                    categoria={item.categoria}
+                    iconClassName="h-[46%] w-[46%]"
+                  />
+                  {item.prato_do_dia && (
+                    <span
+                      title="Prato do Dia"
+                      className="absolute left-1 top-1 flex h-5 w-5 lg:h-[clamp(20px,1.4vw,38px)] lg:w-[clamp(20px,1.4vw,38px)] items-center justify-center rounded-full bg-[#E5383B] text-white shadow"
+                    >
+                      <Flame className="h-[60%] w-[60%] fill-amber-200" />
+                    </span>
+                  )}
+                </div>
+
+                {/* Nome e Descrição */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3
+                      className={`tv-showcase-row-title truncate font-sans text-base font-extrabold tracking-tight sm:text-xl ${theme.textPrimary}`}
+                    >
+                      {item.nome}
+                    </h3>
+                  </div>
+
+                  {item.descricao && (
+                    <p
+                      className={`tv-showcase-row-desc mt-1 line-clamp-2 text-xs leading-snug sm:text-sm ${theme.textSecondary}`}
+                    >
+                      {item.descricao}
+                    </p>
+                  )}
+                </div>
+
+                {/* Preço bem visível à distância */}
+                <div
+                  className={`tv-showcase-price-box shrink-0 whitespace-nowrap rounded-xl border px-3 py-2 text-right transition-all sm:px-4 sm:py-2.5 ${
+                    isSelected ? theme.pricePillActive : theme.pricePill
+                  }`}
+                  style={getThemePillStyle(theme, isSelected)}
+                >
+                  <PriceDisplay value={item.preco} size="md" />
+                </div>
+              </>
+            );
 
             return (
               <div
@@ -298,62 +355,17 @@ export default function CarouselShowcaseSlide({
                 className="animate-card-cascade flex flex-1 min-h-0"
                 style={{ animationDelay: `${80 + idx * 75}ms` }}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectItem(idx)}
-                  className={`tv-showcase-row group flex flex-1 items-center gap-3.5 rounded-2xl border p-2.5 text-left transition-all duration-300 sm:gap-4 sm:p-3 ${
-                    isSelected
-                      ? `${theme.cardActiveBg} scale-[1.01]`
-                      : `${theme.cardBg} hover:scale-[1.005]`
-                  }`}
-                >
-                  {/* Miniatura apetitosa */}
-                  <div className="tv-showcase-thumb relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-amber-300/30 bg-stone-900 shadow-md">
-                    <DishPhoto
-                      src={item.imagem_url}
-                      alt={item.nome}
-                      categoria={item.categoria}
-                      iconClassName="h-[46%] w-[46%]"
-                    />
-                    {item.prato_do_dia && (
-                      <span
-                        title="Prato do Dia"
-                        className="absolute left-1 top-1 flex h-5 w-5 lg:h-[clamp(20px,1.4vw,38px)] lg:w-[clamp(20px,1.4vw,38px)] items-center justify-center rounded-full bg-[#E5383B] text-white shadow"
-                      >
-                        <Flame className="h-[60%] w-[60%] fill-amber-200" />
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Nome e Descrição */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3
-                        className={`tv-showcase-row-title truncate font-sans text-base font-extrabold tracking-tight sm:text-xl ${theme.textPrimary}`}
-                      >
-                        {item.nome}
-                      </h3>
-                    </div>
-
-                    {item.descricao && (
-                      <p
-                        className={`tv-showcase-row-desc mt-1 line-clamp-2 text-xs leading-snug sm:text-sm ${theme.textSecondary}`}
-                      >
-                        {item.descricao}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Preço bem visível à distância */}
-                  <div
-                    className={`tv-showcase-price-box shrink-0 whitespace-nowrap rounded-xl border px-3 py-2 text-right transition-all sm:px-4 sm:py-2.5 ${
-                      isSelected ? theme.pricePillActive : theme.pricePill
-                    }`}
-                    style={getThemePillStyle(theme, isSelected)}
+                {onSelectItem ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectItem(idx)}
+                    className={rowClasses}
                   >
-                    <PriceDisplay value={item.preco} size="md" />
-                  </div>
-                </button>
+                    {rowContent}
+                  </button>
+                ) : (
+                  <div className={rowClasses}>{rowContent}</div>
+                )}
               </div>
             );
           })}

@@ -62,7 +62,24 @@ function getYoutubeErrorMessage(code) {
   return 'Não foi possível reproduzir esta faixa do YouTube.';
 }
 
-export default function useYouTubeMusic({ onSyncPublish } = {}) {
+const INITIAL_PROGRESS_STATE = {
+  trackId: '',
+  title: '',
+  currentTime: 0,
+  duration: 0,
+  isPlaying: false,
+  isLive: false,
+  autoplayBlocked: false,
+  errorMessage: '',
+  updatedAt: 0,
+};
+
+export default function useYouTubeMusic({
+  onSyncPublish,
+  onSyncProgress,
+  onSyncCommand,
+  attachPlayer = true,
+} = {}) {
   const [savedState, setSavedState] = useState(loadSavedMusicState);
   const [isApiReady, setIsApiReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -71,6 +88,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
   const [liveTrackTitle, setLiveTrackTitle] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [addingTrack, setAddingTrack] = useState(false);
+  const [playbackProgress, setPlaybackProgress] = useState(INITIAL_PROGRESS_STATE);
 
   const [apiKey, setApiKey] = useState(getSavedYouTubeApiKey);
   const [searchResults, setSearchResults] = useState([]);
@@ -82,6 +100,8 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
   const playerRef = useRef(null);
   const ytApiRef = useRef(null);
   const onSyncPublishRef = useRef(onSyncPublish);
+  const onSyncProgressRef = useRef(onSyncProgress);
+  const onSyncCommandRef = useRef(onSyncCommand);
   const stateRef = useRef(savedState);
   const wantPlayRef = useRef(savedState.wantAutoPlay);
   const lastTrackSyncAtRef = useRef(0);
@@ -90,34 +110,103 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
   const consecutiveFailuresRef = useRef(0);
   const playedHistoryRef = useRef(new Set([savedState.activeTrackId]));
   const autoplayCheckTimerRef = useRef(null);
+  const isPlayingRef = useRef(false);
+  const autoplayBlockedRef = useRef(false);
+  const errorMessageRef = useRef('');
 
   onSyncPublishRef.current = onSyncPublish;
+  onSyncProgressRef.current = onSyncProgress;
+  onSyncCommandRef.current = onSyncCommand;
   stateRef.current = savedState;
+  isPlayingRef.current = isPlaying;
+  autoplayBlockedRef.current = autoplayBlocked;
+  errorMessageRef.current = errorMessage;
 
   const activeTrack =
     savedState.tracks.find((t) => t.id === savedState.activeTrackId) || savedState.tracks[0];
 
+  const emitProgressSnapshot = useCallback(
+    (playerOverride = null, flagsOverride = {}) => {
+      if (!attachPlayer) return;
+      const target = playerOverride || playerRef.current;
+      const currTrack =
+        stateRef.current.tracks.find((t) => t.id === stateRef.current.activeTrackId) ||
+        stateRef.current.tracks[0];
+
+      let rawCurrent = 0;
+      let rawDuration = 0;
+      let videoData = null;
+
+      if (target) {
+        try {
+          rawCurrent = Number(target.getCurrentTime?.()) || 0;
+          rawDuration = Number(target.getDuration?.()) || 0;
+          videoData = target.getVideoData?.() || null;
+        } catch {
+          // Ignora enquanto player transita
+        }
+      }
+
+      const safeDuration = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 0;
+      const safeCurrent =
+        Number.isFinite(rawCurrent) && rawCurrent > 0
+          ? safeDuration > 0
+            ? Math.min(rawCurrent, safeDuration)
+            : rawCurrent
+          : 0;
+      const isLive = Boolean(videoData?.isLive) || safeDuration === 0;
+      const snap = {
+        trackId: currTrack?.id || '',
+        title: videoData?.title || currTrack?.title || '',
+        currentTime: safeCurrent,
+        duration: safeDuration,
+        isPlaying:
+          typeof flagsOverride.isPlaying === 'boolean'
+            ? flagsOverride.isPlaying
+            : isPlayingRef.current,
+        isLive,
+        autoplayBlocked:
+          typeof flagsOverride.autoplayBlocked === 'boolean'
+            ? flagsOverride.autoplayBlocked
+            : autoplayBlockedRef.current,
+        errorMessage:
+          typeof flagsOverride.errorMessage === 'string'
+            ? flagsOverride.errorMessage
+            : errorMessageRef.current,
+        updatedAt: Date.now(),
+      };
+
+      setPlaybackProgress(snap);
+      onSyncProgressRef.current?.(snap);
+    },
+    [attachPlayer]
+  );
+
   const scheduleAutoplayCheck = useCallback((player) => {
     clearTimeout(autoplayCheckTimerRef.current);
-    autoplayCheckTimerRef.current = setTimeout(() => {
+    const verify = (allowRetry) => {
       const YT = ytApiRef.current;
       if (!playerRef.current || !YT) return;
       const target = player || playerRef.current;
       try {
         const st = target.getPlayerState?.();
-        if (
-          wantPlayRef.current &&
-          st !== YT.PlayerState.PLAYING &&
-          st !== YT.PlayerState.BUFFERING
-        ) {
+        if (wantPlayRef.current && st !== YT.PlayerState.PLAYING) {
+          if (st === YT.PlayerState.BUFFERING && allowRetry) {
+            autoplayCheckTimerRef.current = setTimeout(() => verify(false), 2600);
+            return;
+          }
           setAutoplayBlocked(true);
           setIsPlaying(false);
+          autoplayBlockedRef.current = true;
+          isPlayingRef.current = false;
+          emitProgressSnapshot(target, { isPlaying: false, autoplayBlocked: true });
         }
       } catch {
         // Ignora se player não estiver pronto
       }
-    }, 1800);
-  }, []);
+    };
+    autoplayCheckTimerRef.current = setTimeout(() => verify(true), 1800);
+  }, [emitProgressSnapshot]);
 
   const persistState = useCallback((updater, { sync = true } = {}) => {
     const prev = stateRef.current;
@@ -229,8 +318,9 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     [loadTrackIntoPlayer, persistState, pickNextTrack]
   );
 
-  // Inicializa o motor oficial YouTube IFrame API (permanece montado mesmo com a barra oculta)
+  // Inicializa o motor oficial YouTube IFrame API (apenas nas telas que reproduzem áudio)
   useEffect(() => {
+    if (!attachPlayer) return undefined;
     let cancelled = false;
     let instance = null;
 
@@ -319,12 +409,20 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
 
               if (st === YTState.PLAYING) {
                 consecutiveFailuresRef.current = 0;
+                isPlayingRef.current = true;
+                autoplayBlockedRef.current = false;
+                errorMessageRef.current = '';
                 setIsPlaying(true);
                 setIsBuffering(false);
                 setAutoplayBlocked(false);
                 setErrorMessage('');
                 const data = event.target.getVideoData?.();
                 if (data?.title) setLiveTrackTitle(data.title);
+                emitProgressSnapshot(event.target, {
+                  isPlaying: true,
+                  autoplayBlocked: false,
+                  errorMessage: '',
+                });
                 const curr = stateRef.current;
                 const currTrack =
                   curr.tracks.find((t) => t.id === curr.activeTrackId) || curr.tracks[0];
@@ -348,12 +446,15 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
                   setIsBuffering(true);
                 }
               } else if (st === YTState.PAUSED) {
+                isPlayingRef.current = false;
                 setIsPlaying(false);
                 setIsBuffering(false);
+                emitProgressSnapshot(event.target, { isPlaying: false });
               } else if (st === YTState.CUED) {
                 setIsBuffering(false);
                 const data = event.target.getVideoData?.();
                 if (data?.title) setLiveTrackTitle(data.title);
+                emitProgressSnapshot(event.target, { isPlaying: false });
               } else if (st === YTState.ENDED) {
                 setIsBuffering(false);
                 const currentTracks = stateRef.current.tracks;
@@ -373,9 +474,13 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
             },
             onError: (event) => {
               if (cancelled) return;
+              const msg = getYoutubeErrorMessage(event.data);
+              isPlayingRef.current = false;
+              errorMessageRef.current = msg;
               setIsBuffering(false);
               setIsPlaying(false);
-              setErrorMessage(getYoutubeErrorMessage(event.data));
+              setErrorMessage(msg);
+              emitProgressSnapshot(event.target, { isPlaying: false, errorMessage: msg });
 
               const total = stateRef.current.tracks.length;
               consecutiveFailuresRef.current += 1;
@@ -415,18 +520,85 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
       }
       playerRef.current = null;
     };
-  }, [loadTrackIntoPlayer, nextTrack, persistState, scheduleAutoplayCheck]);
+  }, [attachPlayer, loadTrackIntoPlayer, nextTrack, persistState, scheduleAutoplayCheck]);
+
+  // Telemetria periódica do avanço real na TV (attachPlayer: true)
+  useEffect(() => {
+    if (!attachPlayer || !isApiReady || !isPlaying) return undefined;
+    emitProgressSnapshot();
+    const timer = setInterval(() => {
+      emitProgressSnapshot();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [attachPlayer, isApiReady, isPlaying, emitProgressSnapshot]);
+
+  // Avanço suave no painel remoto (/admin) entre os broadcasts de 1s
+  useEffect(() => {
+    if (
+      attachPlayer ||
+      !savedState.wantAutoPlay ||
+      !playbackProgress.isPlaying ||
+      playbackProgress.isLive ||
+      playbackProgress.duration <= 0
+    ) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      setPlaybackProgress((prev) => {
+        if (!prev.isPlaying || prev.isLive || prev.duration <= 0) return prev;
+        const nextSec = Math.min(prev.duration, prev.currentTime + 1);
+        return { ...prev, currentTime: nextSec };
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [
+    attachPlayer,
+    savedState.wantAutoPlay,
+    playbackProgress.isPlaying,
+    playbackProgress.isLive,
+    playbackProgress.duration,
+  ]);
+
+  const unblockLocalAudio = useCallback(() => {
+    const player = playerRef.current;
+    autoplayBlockedRef.current = false;
+    errorMessageRef.current = '';
+    setAutoplayBlocked(false);
+    setErrorMessage('');
+    if (!player || !isApiReady) return;
+    try {
+      if (stateRef.current.isMuted) {
+        player.mute();
+      } else {
+        player.unMute();
+      }
+      player.setVolume(stateRef.current.volume);
+      player.playVideo();
+      emitProgressSnapshot(player, { autoplayBlocked: false, errorMessage: '' });
+    } catch {
+      // Ignora erro transitório da API
+    }
+  }, [isApiReady, emitProgressSnapshot]);
 
   const togglePlay = useCallback(() => {
     const player = playerRef.current;
-    const nextPlay = autoplayBlocked ? true : !(isPlaying || (isBuffering && wantPlayRef.current));
+    const currentlyActive = attachPlayer
+      ? isPlaying || (isBuffering && wantPlayRef.current)
+      : Boolean(stateRef.current.wantAutoPlay);
+    const nextPlay = autoplayBlocked ? true : !currentlyActive;
     wantPlayRef.current = nextPlay;
+    autoplayBlockedRef.current = false;
+    errorMessageRef.current = '';
     setAutoplayBlocked(false);
     setErrorMessage('');
     persistState({
       wantAutoPlay: nextPlay,
       ...(nextPlay && stateRef.current.isMuted ? { isMuted: false } : {}),
     });
+
+    if (!nextPlay) {
+      setPlaybackProgress((prev) => ({ ...prev, isPlaying: false }));
+    }
 
     if (!player || !isApiReady) return;
 
@@ -444,7 +616,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     } catch {
       // Ignora erro transitório de API
     }
-  }, [autoplayBlocked, isApiReady, isBuffering, isPlaying, persistState]);
+  }, [attachPlayer, autoplayBlocked, isApiReady, isBuffering, isPlaying, persistState]);
 
   const toggleShuffle = useCallback(() => {
     const nextShuffled = !stateRef.current.isShuffled;
@@ -534,7 +706,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     (rawVol) => {
       const vol = Math.min(100, Math.max(0, Math.round(Number(rawVol) || 0)));
       const muted = vol === 0;
-      persistState({ volume: vol, isMuted: muted }, { sync: false });
+      persistState({ volume: vol, isMuted: muted });
       const player = playerRef.current;
       if (player && isApiReady) {
         try {
@@ -555,7 +727,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
   const toggleMute = useCallback(() => {
     const nextMuted = !savedState.isMuted;
     const restoredVol = !nextMuted && savedState.volume === 0 ? 50 : savedState.volume;
-    persistState({ isMuted: nextMuted, volume: restoredVol }, { sync: false });
+    persistState({ isMuted: nextMuted, volume: restoredVol });
 
     const player = playerRef.current;
     if (player && isApiReady) {
@@ -746,6 +918,12 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
       const nextPlaylistIndex = Math.max(0, Math.floor(Number(remotePlaylist.ytPlaylistIndex) || 0));
       const nextShuffled = remotePlaylist.isShuffled !== false;
       const nextAutoPlay = Boolean(remotePlaylist.wantAutoPlay);
+      const rawRemoteVol = Number(remotePlaylist.volume);
+      const nextVolume = Number.isFinite(rawRemoteVol)
+        ? Math.min(100, Math.max(0, Math.round(rawRemoteVol)))
+        : prev.volume;
+      const nextMuted =
+        typeof remotePlaylist.isMuted === 'boolean' ? remotePlaylist.isMuted : prev.isMuted;
 
       const nextState = {
         ...prev,
@@ -754,6 +932,8 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
         ytPlaylistIndex: nextPlaylistIndex,
         isShuffled: nextShuffled,
         wantAutoPlay: nextAutoPlay,
+        volume: nextVolume,
+        isMuted: nextMuted,
       };
 
       const trackChanged =
@@ -781,8 +961,8 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
       if (!player || !isApiReady) return;
 
       try {
-        player.setVolume(prev.volume);
-        if (prev.isMuted) {
+        player.setVolume(nextVolume);
+        if (nextMuted) {
           player.mute();
         } else {
           player.unMute();
@@ -824,6 +1004,69 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     [isApiReady, loadTrackIntoPlayer, persistState, scheduleAutoplayCheck]
   );
 
+  const seekTo = useCallback(
+    (rawSeconds) => {
+      const targetSec = Math.max(0, Number(rawSeconds) || 0);
+      setPlaybackProgress((prev) => ({
+        ...prev,
+        currentTime: prev.duration > 0 ? Math.min(targetSec, prev.duration) : targetSec,
+        updatedAt: Date.now(),
+      }));
+
+      if (attachPlayer) {
+        const player = playerRef.current;
+        if (player && isApiReady && typeof player.seekTo === 'function') {
+          try {
+            player.seekTo(targetSec, true);
+            emitProgressSnapshot(player);
+          } catch {
+            // Ignora erro transitório
+          }
+        }
+      } else {
+        onSyncCommandRef.current?.({ type: 'seek', seconds: targetSec });
+      }
+    },
+    [attachPlayer, isApiReady, emitProgressSnapshot]
+  );
+
+  const applyRemoteProgress = useCallback((remoteProgress) => {
+    if (!remoteProgress || typeof remoteProgress !== 'object') return;
+    if (remoteProgress.title) {
+      setLiveTrackTitle(remoteProgress.title);
+    }
+    setPlaybackProgress({
+      trackId: String(remoteProgress.trackId || ''),
+      title: String(remoteProgress.title || ''),
+      currentTime: Math.max(0, Number(remoteProgress.currentTime) || 0),
+      duration: Math.max(0, Number(remoteProgress.duration) || 0),
+      isPlaying: Boolean(remoteProgress.isPlaying),
+      isLive: Boolean(remoteProgress.isLive),
+      autoplayBlocked: Boolean(remoteProgress.autoplayBlocked),
+      errorMessage: String(remoteProgress.errorMessage || ''),
+      updatedAt: Number(remoteProgress.updatedAt) || Date.now(),
+    });
+  }, []);
+
+  const applyRemoteCommand = useCallback(
+    (command) => {
+      if (!attachPlayer || !command || typeof command !== 'object') return;
+      if (command.type === 'seek') {
+        const targetSec = Math.max(0, Number(command.seconds) || 0);
+        const player = playerRef.current;
+        if (player && isApiReady && typeof player.seekTo === 'function') {
+          try {
+            player.seekTo(targetSec, true);
+            emitProgressSnapshot(player);
+          } catch {
+            // Ignora erro transitório
+          }
+        }
+      }
+    },
+    [attachPlayer, isApiReady, emitProgressSnapshot]
+  );
+
   const displayTitle = liveTrackTitle || activeTrack?.title || 'Música Ambiente';
 
   return {
@@ -840,6 +1083,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     autoplayBlocked,
     volume: savedState.volume,
     isMuted: savedState.isMuted,
+    playbackProgress,
     errorMessage,
     addingTrack,
     apiKey,
@@ -848,6 +1092,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     isSearching,
     searchError,
     togglePlay,
+    unblockLocalAudio,
     toggleShuffle,
     playRandomNow,
     selectTrack,
@@ -855,6 +1100,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     prevTrack,
     setVolume,
     toggleMute,
+    seekTo,
     addYouTubeLink,
     removeTrack,
     resetDefaultTracks,
@@ -862,5 +1108,7 @@ export default function useYouTubeMusic({ onSyncPublish } = {}) {
     performYouTubeSearch,
     clearSearch,
     applyRemotePlaylist,
+    applyRemoteProgress,
+    applyRemoteCommand,
   };
 }

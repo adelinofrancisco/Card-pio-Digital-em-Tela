@@ -99,7 +99,10 @@ async function encodeImageWithLimit(source, maxDim, mimeType, quality) {
 /**
  * Redimensiona e comprime uma foto local para carregamento rápido nas TVs e telemóveis.
  */
-export async function compressLocalDishImage(file) {
+export async function compressLocalDishImage(
+  file,
+  { maxDim = 900, fallbackMaxDim = 720, maxFallbackBytes = 280 * 1024 } = {}
+) {
   if (!file) {
     throw new Error('Nenhum ficheiro selecionado.');
   }
@@ -120,9 +123,17 @@ export async function compressLocalDishImage(file) {
 
   const source = await loadBitmapOrImage(file);
   try {
-    let encoded = await encodeImageWithLimit(source, 900, mimeType, 0.82);
-    if (encoded.blob.size > 280 * 1024) {
-      encoded = await encodeImageWithLimit(source, 720, mimeType, 0.72);
+    let encoded = await encodeImageWithLimit(source, maxDim, mimeType, 0.82);
+    if (encoded.blob.size > maxFallbackBytes) {
+      encoded = await encodeImageWithLimit(source, fallbackMaxDim, mimeType, 0.72);
+    }
+    if (encoded.blob.size > maxFallbackBytes) {
+      encoded = await encodeImageWithLimit(
+        source,
+        Math.min(fallbackMaxDim, 640),
+        mimeType,
+        0.58
+      );
     }
     const dataUrl = await blobToDataUrl(encoded.blob);
     return {
@@ -138,17 +149,19 @@ export async function compressLocalDishImage(file) {
   }
 }
 
-/**
- * Carrega uma foto escolhida do dispositivo:
- * 1) Tenta enviar para o bucket `menu-images` no Supabase Storage quando configurado;
- * 2) Caso o bucket ainda não exista (ou em Modo Demonstração), usa a imagem otimizada inline (`data:image/...`).
- */
-export async function uploadLocalDishImage(file) {
-  const processed = await compressLocalDishImage(file);
+async function uploadLocalImageWithOptions(
+  file,
+  { folder = 'menu-items', maxDim = 900, fallbackMaxDim = 720, maxFallbackBytes = 280 * 1024 } = {}
+) {
+  const processed = await compressLocalDishImage(file, {
+    maxDim,
+    fallbackMaxDim,
+    maxFallbackBytes,
+  });
 
   if (isSupabaseConfigured && supabase) {
     try {
-      const filePath = `menu-items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${processed.ext}`;
+      const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${processed.ext}`;
       const { error: uploadError } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(filePath, processed.blob, {
@@ -179,4 +192,30 @@ export async function uploadLocalDishImage(file) {
     source: 'inline',
     sizeBytes: processed.blob.size,
   };
+}
+
+/**
+ * Carrega uma foto escolhida do dispositivo:
+ * 1) Tenta enviar para o bucket `menu-images` no Supabase Storage quando configurado;
+ * 2) Caso o bucket ainda não exista (ou em Modo Demonstração), usa a imagem otimizada inline (`data:image/...`).
+ */
+export async function uploadLocalDishImage(file) {
+  return uploadLocalImageWithOptions(file, {
+    folder: 'menu-items',
+    maxDim: 900,
+    fallbackMaxDim: 720,
+    maxFallbackBytes: 280 * 1024,
+  });
+}
+
+/**
+ * Carrega uma foto para anúncios de TV, mantendo tamanho compacto caso fique sincronizada inline.
+ */
+export async function uploadLocalAnnouncementImage(file) {
+  return uploadLocalImageWithOptions(file, {
+    folder: 'announcements',
+    maxDim: 1200,
+    fallbackMaxDim: 720,
+    maxFallbackBytes: 150 * 1024,
+  });
 }

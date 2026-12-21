@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Clock, MapPin, Tv, UtensilsCrossed } from 'lucide-react';
+import { Clock, MapPin, Tv } from 'lucide-react';
 import { RESTAURANT_INFO } from '../lib/formatters';
 
 export default function Navbar() {
@@ -17,16 +17,14 @@ export default function Navbar() {
 
       <div className="relative mx-auto max-w-4xl px-4 pb-5 pt-6 sm:px-6 sm:pb-6 sm:pt-7">
         <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:items-center sm:text-left">
-          {/* Identidade do Restaurante */}
-          <div>
-            <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300/90">
-              <UtensilsCrossed className="h-3.5 w-3.5 text-[#E5383B]" />
-              <span>{RESTAURANT_INFO.socialHandle || '4E&F, Lda'}</span>
-            </div>
-
-            <h1 className="font-script text-4xl font-bold tracking-wide text-[#fff8f0] drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)] sm:text-5xl">
-              {RESTAURANT_INFO.name}
-            </h1>
+          {/* Identidade Oficial do Restaurante */}
+          <div className="inline-flex items-center justify-center rounded-2xl border border-amber-300/35 bg-[#fbf7f2] px-4 py-2 shadow-lg">
+            <img
+              src="/images/logo-4ef.png"
+              alt={`${RESTAURANT_INFO.name} — Comércio e Prestação de Serviços`}
+              className="h-14 w-auto object-contain sm:h-16"
+            />
+            <h1 className="sr-only">{RESTAURANT_INFO.name}</h1>
           </div>
 
           {/* Badges de localização, horário e atalho para o Modo TV Carrossel */}

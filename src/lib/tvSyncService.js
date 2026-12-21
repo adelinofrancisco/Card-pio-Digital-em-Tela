@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabaseClient';
-import { normalizeCustomColors } from './tvThemes';
+import { normalizeAnnouncements, normalizeCustomColors } from './tvThemes';
 import { YOUTUBE_MUSIC_STORAGE_KEY } from './youtubeMusic';
 
 function getSyncRoomSuffix() {
@@ -49,6 +49,7 @@ export function pickSyncSettings(settings) {
     layout: settings.layout,
     themeId: settings.themeId,
     intervalSeconds: settings.intervalSeconds,
+    gridIntervalSeconds: settings.gridIntervalSeconds ?? 6,
     enabledCategories: Array.isArray(settings.enabledCategories)
       ? settings.enabledCategories
       : [],
@@ -60,6 +61,11 @@ export function pickSyncSettings(settings) {
     fontSize: typeof settings.fontSize === 'string' ? settings.fontSize : 'normal',
     hideHeader: Boolean(settings.hideHeader),
     showFestiveSlide: settings.showFestiveSlide !== false,
+    activeAnnouncementId:
+      typeof settings.activeAnnouncementId === 'string' && settings.activeAnnouncementId.trim()
+        ? settings.activeAnnouncementId.trim()
+        : 'natal',
+    announcements: normalizeAnnouncements(settings.announcements),
   };
 }
 
@@ -93,12 +99,18 @@ export function pickSyncPlaylist(musicState) {
   if (tracks.length === 0) return null;
 
   const hasActive = tracks.some((t) => t.id === musicState.activeTrackId);
+  const rawVolume = Number(musicState.volume);
+  const safeVolume = Number.isFinite(rawVolume)
+    ? Math.min(100, Math.max(0, Math.round(rawVolume)))
+    : 55;
   return {
     tracks,
     activeTrackId: hasActive ? musicState.activeTrackId : tracks[0].id,
     ytPlaylistIndex: toNonNegInt(musicState.ytPlaylistIndex, 0),
     isShuffled: musicState.isShuffled !== false,
     wantAutoPlay: Boolean(musicState.wantAutoPlay),
+    volume: safeVolume,
+    isMuted: Boolean(musicState.isMuted),
   };
 }
 
@@ -153,6 +165,8 @@ function persistMergedMusicLocally(playlist) {
       ytPlaylistIndex: toNonNegInt(playlist.ytPlaylistIndex, 0),
       isShuffled: playlist.isShuffled,
       wantAutoPlay: playlist.wantAutoPlay,
+      ...(typeof playlist.volume === 'number' ? { volume: playlist.volume } : {}),
+      ...(typeof playlist.isMuted === 'boolean' ? { isMuted: playlist.isMuted } : {}),
     };
     localStorage.setItem(YOUTUBE_MUSIC_STORAGE_KEY, JSON.stringify(merged));
   } catch {
@@ -556,6 +570,14 @@ function ensureTransportsStarted() {
           if (msg.payload?.senderId !== SCREEN_ID) {
             subscribers.forEach((sub) => sub.onMenuRefresh?.());
           }
+        } else if (msg.event === 'music_progress') {
+          if (msg.payload?.senderId !== SCREEN_ID) {
+            subscribers.forEach((sub) => sub.onMusicProgress?.(msg.payload));
+          }
+        } else if (msg.event === 'music_command') {
+          if (msg.payload?.senderId !== SCREEN_ID) {
+            subscribers.forEach((sub) => sub.onMusicCommand?.(msg.payload));
+          }
         } else if (msg.event === 'request_state' && msg.payload?.requesterId !== SCREEN_ID) {
           sendCurrentSnapshotToPeers();
         } else if (msg.event === 'peer_heartbeat' && msg.payload?.screenId && msg.payload.screenId !== SCREEN_ID) {
@@ -605,6 +627,14 @@ function ensureTransportsStarted() {
       .on('broadcast', { event: 'menu_refresh' }, ({ payload }) => {
         if (payload?.senderId === SCREEN_ID) return;
         subscribers.forEach((sub) => sub.onMenuRefresh?.());
+      })
+      .on('broadcast', { event: 'music_progress' }, ({ payload }) => {
+        if (payload?.senderId === SCREEN_ID) return;
+        subscribers.forEach((sub) => sub.onMusicProgress?.(payload));
+      })
+      .on('broadcast', { event: 'music_command' }, ({ payload }) => {
+        if (payload?.senderId === SCREEN_ID) return;
+        subscribers.forEach((sub) => sub.onMusicCommand?.(payload));
       })
       .on('broadcast', { event: 'request_state' }, ({ payload }) => {
         if (!payload || payload.requesterId === SCREEN_ID) return;
@@ -844,6 +874,31 @@ export const tvSyncService = {
     queueDbPersist({
       playlist: cleanPlaylist,
       playlist_updated_at: nextTs,
+    });
+  },
+
+  publishMusicProgress(progress) {
+    if (!progress || typeof progress !== 'object') return;
+    emitBroadcastTransport('music_progress', {
+      senderId: SCREEN_ID,
+      trackId: progress.trackId ? String(progress.trackId) : '',
+      title: progress.title ? String(progress.title) : '',
+      currentTime: Math.max(0, Number(progress.currentTime) || 0),
+      duration: Math.max(0, Number(progress.duration) || 0),
+      isPlaying: Boolean(progress.isPlaying),
+      isLive: Boolean(progress.isLive),
+      autoplayBlocked: Boolean(progress.autoplayBlocked),
+      errorMessage: progress.errorMessage ? String(progress.errorMessage) : '',
+      updatedAt: Date.now(),
+    });
+  },
+
+  publishMusicCommand(command) {
+    if (!command || typeof command !== 'object') return;
+    emitBroadcastTransport('music_command', {
+      senderId: SCREEN_ID,
+      ...command,
+      issuedAt: Date.now(),
     });
   },
 

@@ -291,13 +291,11 @@ export default function PublicMenu() {
                 <GreenLeaf className="h-7 w-7" rotate={20} />
               </div>
 
-              <span className="inline-block rounded-full bg-gradient-to-r from-[#E5383B] to-[#F59E0B] px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-sm">
-                4E&F, Lda
-              </span>
-
-              <h4 className="mt-2 font-script text-3xl font-bold text-[#1a0f0a] sm:text-4xl">
-                {RESTAURANT_INFO.shortName}
-              </h4>
+              <img
+                src="/images/logo-4ef.png"
+                alt={`${RESTAURANT_INFO.shortName} — Comércio e Prestação de Serviços`}
+                className="mx-auto h-16 w-auto object-contain sm:h-20"
+              />
 
               <div className="mt-3 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-[#543b2d] sm:text-sm">
                 <div className="flex items-center gap-1.5">
