@@ -1,5 +1,11 @@
-import { Check, EyeOff, MonitorPlay, Palette, QrCode, Radio, RotateCcw, SlidersHorizontal, Sparkles, Timer, X } from 'lucide-react';
-import { TV_THEMES } from '../../lib/tvThemes';
+import { useEffect, useState } from 'react';
+import { EyeOff, MonitorPlay, Palette, QrCode, Radio, RotateCcw, SlidersHorizontal, Sparkles, Timer, Type, X } from 'lucide-react';
+import {
+  DEFAULT_CUSTOM_COLORS,
+  normalizeCustomColors,
+  normalizeHexColor,
+  TV_FONT_SCALES,
+} from '../../lib/tvThemes';
 
 const SPEED_OPTIONS = [
   { seconds: 4, label: '4s', hint: 'Dinâmico' },
@@ -7,6 +13,88 @@ const SPEED_OPTIONS = [
   { seconds: 9, label: '9s', hint: 'Confortável' },
   { seconds: 14, label: '14s', hint: 'Leitura Calma' },
 ];
+
+const COLOR_SLOTS = [
+  { key: 'bg', label: 'Cor 1 · Fundo', role: 'Fundo do ecrã' },
+  { key: 'pill', label: 'Cor 2 · Preços', role: 'Etiquetas e barra' },
+  { key: 'sticker', label: 'Cor 3 · Selos', role: 'Selos e destaque' },
+];
+
+function ColorSlotCard({ slotKey, label, role, value, onChange }) {
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  const handleHexInput = (e) => {
+    let next = e.target.value.toUpperCase();
+    if (!next.startsWith('#')) {
+      next = `#${next.replace(/#/g, '')}`;
+    }
+    const clamped = next.slice(0, 7);
+    setDraft(clamped);
+    if (/^#[0-9A-F]{6}$/.test(clamped)) {
+      onChange(clamped);
+    }
+  };
+
+  const handleHexBlur = () => {
+    const valid = normalizeHexColor(draft, null);
+    if (valid) {
+      setDraft(valid);
+      onChange(valid);
+    } else {
+      setDraft(value);
+    }
+  };
+
+  const colorInputId = `tv-color-picker-${slotKey}`;
+  const hexInputId = `tv-color-hex-${slotKey}`;
+
+  return (
+    <div className="rounded-2xl border border-white/12 bg-white/5 p-3.5 transition hover:border-white/25">
+      <div className="flex items-center gap-3">
+        <label
+          htmlFor={colorInputId}
+          className="relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-white/30 shadow-md transition hover:scale-105"
+          style={{ backgroundColor: value }}
+          title={`Escolher ${label}`}
+        >
+          <input
+            id={colorInputId}
+            type="color"
+            value={value}
+            onChange={(e) => onChange(normalizeHexColor(e.target.value, value))}
+            aria-label={label}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </label>
+
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-extrabold text-white">{label}</span>
+          <span className="block truncate text-[11px] text-stone-400">{role}</span>
+        </div>
+      </div>
+
+      <div className="mt-2.5">
+        <label htmlFor={hexInputId} className="sr-only">
+          Código hexadecimal de {label}
+        </label>
+        <input
+          id={hexInputId}
+          type="text"
+          value={draft}
+          onChange={handleHexInput}
+          onBlur={handleHexBlur}
+          maxLength={7}
+          spellCheck={false}
+          className="w-full rounded-lg border border-white/15 bg-black/30 px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-stone-100 outline-none focus:border-amber-400"
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function CarouselSettingsModal({
   isOpen,
@@ -56,7 +144,7 @@ export default function CarouselSettingsModal({
                 Configurações do Menu Carrossel (TV)
               </h2>
               <p className="text-xs text-amber-200/75">
-                Personalize as cores, o ritmo e o visual para a tela do restaurante
+                Personalize as cores, o tamanho da letra, o ritmo e o visual para a tela do restaurante
               </p>
               <span
                 className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold ${
@@ -66,8 +154,8 @@ export default function CarouselSettingsModal({
                 <Radio className="h-3 w-3" />
                 <span>
                   {syncStatus === 'connected'
-                    ? 'Sincronização total em tempo real ativa entre todas as TVs (cenas, cores, formato e playlist)'
-                    : 'Sincronização total local ativa entre abas do navegador (cenas, cores, formato e playlist)'}
+                    ? 'Sincronização total em tempo real ativa entre todas as TVs (cenas, cores, letras, formato e playlist)'
+                    : 'Sincronização total local ativa entre abas do navegador (cenas, cores, letras, formato e playlist)'}
                 </span>
               </span>
             </div>
@@ -104,7 +192,7 @@ export default function CarouselSettingsModal({
                   Vitrine Dupla
                 </span>
                 <span className="mt-1 block text-xs text-stone-300">
-                  Foto grande em destaque à esquerda + lista de 3 a 4 produtos com preços à direita.
+                  Foto grande em destaque à esquerda + lista de até 3 produtos com preços à direita.
                 </span>
               </button>
 
@@ -144,95 +232,150 @@ export default function CarouselSettingsModal({
             </div>
           </div>
 
-          {/* Paleta de Cores */}
+          {/* Paleta de Cores Personalizável (3 Cores + Rotação por Categoria) */}
+          {(() => {
+            const customColors = normalizeCustomColors(settings.customColors);
+            const isAutoCyclingActive =
+              (settings.layout === 'cinema' || settings.layout === 'grid') &&
+              settings.autoColorChange &&
+              !settings.lockedColorCategory;
+            const hasCustomChanges =
+              customColors.bg !== DEFAULT_CUSTOM_COLORS.bg ||
+              customColors.pill !== DEFAULT_CUSTOM_COLORS.pill ||
+              customColors.sticker !== DEFAULT_CUSTOM_COLORS.sticker;
+
+            const handlePickColor = (slotKey, hex) => {
+              onUpdateSettings({
+                customColors: {
+                  ...customColors,
+                  [slotKey]: hex,
+                },
+                autoColorChange: false,
+                lockedColorCategory: null,
+              });
+            };
+
+            return (
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300">
+                    <Palette className="h-4 w-4" />
+                    <span>Cores do Restaurante</span>
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {hasCustomChanges && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            customColors: { ...DEFAULT_CUSTOM_COLORS },
+                            autoColorChange: false,
+                            lockedColorCategory: null,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-stone-300 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Repor padrão</span>
+                      </button>
+                    )}
+
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-stone-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(settings.autoColorChange && !settings.lockedColorCategory)}
+                        onChange={(e) =>
+                          onUpdateSettings({
+                            autoColorChange: e.target.checked,
+                            lockedColorCategory: null,
+                          })
+                        }
+                        className="h-4 w-4 accent-amber-500"
+                      />
+                      <span>
+                        Mudar cor por categoria
+                        {settings.layout === 'vitrine' ? ' (Cinema e Grelha)' : ''}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {settings.lockedColorCategory && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2 text-xs text-amber-100">
+                    <span>
+                      Cor pausada em <strong>{settings.lockedColorCategory}</strong>.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings(
+                          settings.layout === 'vitrine'
+                            ? { lockedColorCategory: null }
+                            : { autoColorChange: true, lockedColorCategory: null }
+                        )
+                      }
+                      className="rounded-lg border border-amber-300/40 bg-amber-400/20 px-2.5 py-1 text-[11px] font-bold text-amber-100 transition hover:bg-amber-400/35"
+                    >
+                      {settings.layout === 'vitrine'
+                        ? 'Usar minhas 3 cores'
+                        : 'Ativar troca automática'}
+                    </button>
+                  </div>
+                )}
+
+                <div
+                  className={`grid grid-cols-1 gap-3 sm:grid-cols-3 ${
+                    isAutoCyclingActive ? 'opacity-75' : ''
+                  }`}
+                >
+                  {COLOR_SLOTS.map((slot) => (
+                    <ColorSlotCard
+                      key={slot.key}
+                      slotKey={slot.key}
+                      label={slot.label}
+                      role={slot.role}
+                      value={customColors[slot.key]}
+                      onChange={(hex) => handlePickColor(slot.key, hex)}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Tamanho da Letra (TV) */}
           <div>
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300">
-                <Palette className="h-4 w-4" />
-                <span>Cores do Restaurante</span>
+                <Type className="h-4 w-4" />
+                <span>Tamanho da Letra (TV)</span>
               </label>
-
-              {(settings.layout === 'cinema' || settings.layout === 'grid') && (
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-stone-200">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(settings.autoColorChange && !settings.lockedColorCategory)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        autoColorChange: e.target.checked,
-                        lockedColorCategory: null,
-                      })
-                    }
-                    className="h-4 w-4 accent-amber-500"
-                  />
-                  <span>Mudar cor por categoria</span>
-                </label>
-              )}
+              <span className="text-[11px] text-stone-400">
+                Ajuste proporcional sem quebrar os cartões
+              </span>
             </div>
-
-            {(settings.layout === 'cinema' || settings.layout === 'grid') &&
-              settings.autoColorChange &&
-              !settings.lockedColorCategory && (
-                <p className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
-                  As cores mudam automaticamente a cada categoria. Pode pausar no botão <strong>Pausar cor</strong> ou escolher uma cor fixa abaixo.
-                </p>
-              )}
-
-            {settings.lockedColorCategory && (
-              <p className="mb-3 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2 text-xs text-amber-100">
-                Cor fixa congelada em <strong>{settings.lockedColorCategory}</strong>. Ative <em>Mudar cor por categoria</em> ou escolha um tema fixo abaixo.
-              </p>
-            )}
-
-            <div
-              className={`grid gap-3 sm:grid-cols-2 ${
-                (settings.layout === 'cinema' || settings.layout === 'grid') &&
-                settings.autoColorChange &&
-                !settings.lockedColorCategory
-                  ? 'opacity-70'
-                  : ''
-              }`}
-            >
-              {Object.values(TV_THEMES).map((themeOption) => {
-                const active =
-                  settings.themeId === themeOption.id &&
-                  (settings.layout === 'vitrine' ||
-                    (!settings.autoColorChange && !settings.lockedColorCategory));
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {Object.values(TV_FONT_SCALES).map((scaleOpt) => {
+                const active = (settings.fontSize || 'normal') === scaleOpt.id;
                 return (
                   <button
-                    key={themeOption.id}
+                    key={scaleOpt.id}
                     type="button"
-                    onClick={() =>
-                      onUpdateSettings({
-                        themeId: themeOption.id,
-                        autoColorChange:
-                          settings.layout === 'vitrine' ? settings.autoColorChange : false,
-                        lockedColorCategory: null,
-                      })
-                    }
-                    className={`rounded-2xl border p-3.5 text-left transition ${
+                    onClick={() => onUpdateSettings({ fontSize: scaleOpt.id })}
+                    className={`rounded-xl border px-3 py-2.5 text-center transition ${
                       active
-                        ? 'border-amber-400 bg-amber-500/15 ring-2 ring-amber-400/30'
-                        : 'border-white/10 bg-white/5 hover:border-white/25'
+                        ? 'border-amber-400 bg-amber-400 text-stone-950 font-black'
+                        : 'border-white/10 bg-white/5 text-stone-200 hover:border-white/25'
                     }`}
                   >
-                    <div className="mb-2 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        {themeOption.swatch.map((hex) => (
-                          <span
-                            key={hex}
-                            className="h-4 w-4 rounded-full border border-white/25"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </div>
-                      {active && <Check className="h-4 w-4 text-amber-400" />}
-                    </div>
-                    <span className="block text-sm font-extrabold text-white">
-                      {themeOption.name}
-                    </span>
-                    <span className="mt-1 block text-[11px] leading-snug text-stone-300">
-                      {themeOption.description}
+                    <span className="block text-sm font-extrabold">{scaleOpt.label}</span>
+                    <span
+                      className={`block text-[11px] ${
+                        active ? 'text-stone-900' : 'text-stone-400'
+                      }`}
+                    >
+                      {scaleOpt.hint}
                     </span>
                   </button>
                 );

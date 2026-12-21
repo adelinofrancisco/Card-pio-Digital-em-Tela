@@ -202,6 +202,157 @@ export function getCinemaPalette(category) {
   return CINEMA_PALETTES[category] || CINEMA_PALETTES['Pratos Principais'];
 }
 
+export const DEFAULT_CUSTOM_COLORS = {
+  bg: '#009B55',
+  pill: '#F04E23',
+  sticker: '#FFFFFF',
+};
+
+/**
+ * Normaliza uma cor hexadecimal para o formato #RRGGBB em maiúsculas.
+ */
+export function normalizeHexColor(value, fallback = '#009B55') {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const expanded = trimmed
+      .split('')
+      .map((ch) => `${ch}${ch}`)
+      .join('');
+    return `#${expanded.toUpperCase()}`;
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(trimmed)) {
+    return `#${trimmed.toUpperCase()}`;
+  }
+  return fallback;
+}
+
+/**
+ * Garante que o objeto das 3 cores personalizáveis tem valores hex válidos.
+ */
+export function normalizeCustomColors(colors) {
+  return {
+    bg: normalizeHexColor(colors?.bg, DEFAULT_CUSTOM_COLORS.bg),
+    pill: normalizeHexColor(colors?.pill, DEFAULT_CUSTOM_COLORS.pill),
+    sticker: normalizeHexColor(colors?.sticker, DEFAULT_CUSTOM_COLORS.sticker),
+  };
+}
+
+function getHexLuminance(hex) {
+  const clean = normalizeHexColor(hex, '#000000').slice(1);
+  const rgb = [0, 2, 4].map((offset) => {
+    const c = parseInt(clean.slice(offset, offset + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function getContrastRatio(hexA, hexB) {
+  const lumA = getHexLuminance(hexA);
+  const lumB = getHexLuminance(hexB);
+  const bright = Math.max(lumA, lumB);
+  const dark = Math.min(lumA, lumB);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+/**
+ * Constrói uma paleta completa com contraste legível a partir das 3 cores configuradas pelo utilizador.
+ */
+export function buildCustomPalette(colors) {
+  const { bg, pill, sticker } = normalizeCustomColors(colors);
+  const isLight = getHexLuminance(bg) > 0.42;
+  const pillText = getHexLuminance(pill) > 0.42 ? '#24100B' : '#FFFFFF';
+
+  let stickerText;
+  if (getHexLuminance(sticker) > 0.42) {
+    stickerText = !isLight && getContrastRatio(sticker, bg) >= 4.5 ? bg : '#24100B';
+  } else {
+    stickerText = '#FFFFFF';
+  }
+
+  return {
+    bg,
+    pill,
+    pillText,
+    sticker,
+    stickerText,
+    logo: isLight ? pill : '#FFC93C',
+    isLight,
+  };
+}
+
+/**
+ * Escalas tipográficas proporcionais para TVs (preservam a proporção dos cartões sem quebrar a estrutura)
+ */
+export const TV_FONT_SCALES = {
+  normal: {
+    id: 'normal',
+    label: 'Padrão',
+    hint: '100%',
+    titleScale: 1,
+    gridTitleScale: 1,
+    bodyScale: 1,
+    priceScale: 1,
+    gridPriceScale: 1,
+    photoScale: 1,
+    showcasePhotoHeight: '52%',
+    festiveScale: 1,
+  },
+  medium: {
+    id: 'medium',
+    label: 'Médio',
+    hint: '+12%',
+    titleScale: 1.12,
+    gridTitleScale: 1.11,
+    bodyScale: 1.12,
+    priceScale: 1.09,
+    gridPriceScale: 1.08,
+    photoScale: 0.95,
+    showcasePhotoHeight: '49%',
+    festiveScale: 1.07,
+  },
+  large: {
+    id: 'large',
+    label: 'Grande',
+    hint: '+24%',
+    titleScale: 1.24,
+    gridTitleScale: 1.21,
+    bodyScale: 1.22,
+    priceScale: 1.18,
+    gridPriceScale: 1.15,
+    photoScale: 0.9,
+    showcasePhotoHeight: '45%',
+    festiveScale: 1.14,
+  },
+  xlarge: {
+    id: 'xlarge',
+    label: 'Extra',
+    hint: '+34%',
+    titleScale: 1.34,
+    gridTitleScale: 1.3,
+    bodyScale: 1.3,
+    priceScale: 1.24,
+    gridPriceScale: 1.2,
+    photoScale: 0.86,
+    showcasePhotoHeight: '42%',
+    festiveScale: 1.2,
+  },
+};
+
+export function getFontScaleVars(fontSizeId) {
+  const preset = TV_FONT_SCALES[fontSizeId] || TV_FONT_SCALES.normal;
+  return {
+    '--tv-title-scale': String(preset.titleScale),
+    '--tv-grid-title-scale': String(preset.gridTitleScale),
+    '--tv-body-scale': String(preset.bodyScale),
+    '--tv-price-scale': String(preset.priceScale),
+    '--tv-grid-price-scale': String(preset.gridPriceScale),
+    '--tv-photo-scale': String(preset.photoScale),
+    '--tv-showcase-photo-h': preset.showcasePhotoHeight,
+    '--tv-festive-scale': String(preset.festiveScale),
+  };
+}
+
 /**
  * Paleta equivalente para Modo Cinema quando o utilizador fixa um tema estático
  */
@@ -255,24 +406,24 @@ export function buildCinemaTheme(palette) {
     isLight,
     palette,
     stageStyle: { backgroundColor: palette.bg },
-    textPrimary: isLight ? 'text-[#28110B]' : 'text-white',
-    textSecondary: isLight ? 'text-[#5C2E20]' : 'text-white/95',
-    textMuted: isLight ? 'text-[#8A5644]' : 'text-white/80',
-    headerBg: isLight ? 'bg-white/90 border-amber-900/15' : 'bg-black/15 border-white/20',
+    textPrimary: isLight ? 'text-[#1E1410]' : 'text-white',
+    textSecondary: isLight ? 'text-[#3F2A22]' : 'text-white/95',
+    textMuted: isLight ? 'text-[#6E544A]' : 'text-white/80',
+    headerBg: isLight ? 'bg-white/80 border-black/12' : 'bg-black/15 border-white/20',
     panelBg: isLight
-      ? 'bg-white/90 border-amber-900/15 shadow-[0_18px_42px_rgba(95,45,20,0.12)]'
+      ? 'bg-white/75 border-black/12 shadow-[0_18px_42px_rgba(0,0,0,0.08)]'
       : 'bg-black/15 border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.28)]',
     cardBg: isLight
-      ? 'bg-[#FFF9F0] border-amber-900/12 hover:border-[#D9381E]/50'
+      ? 'bg-black/[0.04] border-black/15 hover:border-black/45'
       : 'bg-black/20 border-white/25 hover:border-white/70',
     cardActiveBg: isLight
-      ? 'bg-[#FFF0D8] border-[#D9381E] ring-2 ring-[#D9381E]/30'
+      ? 'bg-black/[0.08] border-black/50 shadow-md ring-2 ring-black/20'
       : 'bg-black/35 border-white shadow-[0_0_24px_rgba(255,255,255,0.22)] ring-2 ring-white/55',
-    pricePill: isLight ? 'bg-[#2B100A] text-[#FFD98E] border-[#4B1D13]' : 'border-white shadow-md',
-    pricePillActive: isLight ? 'bg-[#D9381E] text-white border-red-400' : 'border-white shadow-lg',
-    footerBg: isLight ? 'bg-white/90 border-amber-900/15' : 'bg-black/15 border-white/20',
+    pricePill: isLight ? 'border-black/20 shadow-md' : 'border-white shadow-md',
+    pricePillActive: isLight ? 'border-black/25 shadow-lg' : 'border-white shadow-lg',
+    footerBg: isLight ? 'bg-white/80 border-black/12' : 'bg-black/15 border-white/20',
     controlBg: isLight
-      ? 'bg-white border-amber-900/15 text-[#3B1810] hover:bg-amber-50'
+      ? 'bg-white/90 border-black/15 text-[#1E1410] hover:bg-black/5'
       : 'bg-white/15 border-white/25 text-white hover:bg-white/25',
   };
 }
@@ -351,7 +502,7 @@ export function getCategoryAccent(category) {
 /**
  * Divide uma lista de forma equilibrada (evita um último slide solitário com apenas 1 item)
  */
-export function chunkBalanced(list, maxPerSlide = 4) {
+export function chunkBalanced(list, maxPerSlide = 3) {
   const len = list.length;
   if (len === 0) return [];
   if (len <= maxPerSlide) return [list];
@@ -406,7 +557,7 @@ export function buildCarouselSlides(items, enabledCategories = null, pratoDoDia 
 
   for (const category of orderedCategories) {
     const categoryItems = items.filter((item) => item.categoria === category);
-    const chunks = chunkBalanced(categoryItems, 4);
+    const chunks = chunkBalanced(categoryItems, 3);
     const accent = getCategoryAccent(category);
 
     chunks.forEach((chunk, idx) => {

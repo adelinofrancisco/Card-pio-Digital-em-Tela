@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { QRCodeCanvas } from 'qrcode.react';
 import {
   AlertCircle,
   Eye,
@@ -28,10 +26,16 @@ import {
 import {
   buildCarouselSlides,
   buildCinemaTheme,
+  buildCustomPalette,
   buildGridSlides,
+  DEFAULT_CUSTOM_COLORS,
   FESTIVE_PALETTE,
   getCinemaPalette,
+  getFontScaleVars,
   getStaticThemeCinemaPalette,
+  normalizeCustomColors,
+  normalizeHexColor,
+  TV_FONT_SCALES,
   TV_THEMES,
 } from '../lib/tvThemes';
 
@@ -63,6 +67,8 @@ function loadInitialScene() {
 const DEFAULT_SETTINGS = {
   layout: 'grid', // 'grid' | 'vitrine' | 'cinema'
   themeId: 'esmeralda', // 'esmeralda' | 'bistro' | 'tropical' | 'creme'
+  customColors: { ...DEFAULT_CUSTOM_COLORS },
+  fontSize: 'normal', // 'normal' | 'medium' | 'large' | 'xlarge'
   intervalSeconds: 6,
   enabledCategories: [], // [] = todas
   showQrBadge: true,
@@ -74,17 +80,20 @@ const DEFAULT_SETTINGS = {
 };
 
 function loadInitialSettings() {
-  let saved = { ...DEFAULT_SETTINGS };
+  let saved = { ...DEFAULT_SETTINGS, customColors: { ...DEFAULT_CUSTOM_COLORS } };
+  let hadSavedCustomColors = false;
 
   try {
     const rawV3 = localStorage.getItem(TV_SETTINGS_STORAGE_KEY);
     if (rawV3) {
       const parsed = JSON.parse(rawV3);
+      hadSavedCustomColors = Boolean(parsed?.customColors);
       saved = { ...DEFAULT_SETTINGS, ...parsed };
     } else {
       const rawLegacy = localStorage.getItem(LEGACY_SETTINGS_STORAGE_KEY);
       if (rawLegacy) {
         const parsedLegacy = JSON.parse(rawLegacy);
+        hadSavedCustomColors = Boolean(parsedLegacy?.customColors);
         // Preserva preferências existentes, iniciando no formato padrão Grelha 3×3
         saved = {
           ...DEFAULT_SETTINGS,
@@ -96,6 +105,16 @@ function loadInitialSettings() {
     }
   } catch {
     // Ignora erro de localStorage
+  }
+
+  // Migração suave se existiam configurações antigas apenas com themeId
+  if (!hadSavedCustomColors && saved.themeId && TV_THEMES[saved.themeId]) {
+    const seeded = getStaticThemeCinemaPalette(saved.themeId);
+    saved.customColors = {
+      bg: seeded.bg,
+      pill: seeded.pill,
+      sticker: seeded.sticker,
+    };
   }
 
   // Sobrescrita opcional via parâmetros de URL para ecrãs dedicados / TVs
@@ -112,7 +131,26 @@ function loadInitialSettings() {
     } else if (modo === 'grelha' || modo === '3x3' || modo === '6x3' || modo === 'tabela') {
       saved.layout = 'grid';
     }
-    if (tema && TV_THEMES[tema]) saved.themeId = tema;
+    if (tema && TV_THEMES[tema]) {
+      saved.themeId = tema;
+      const temaPalette = getStaticThemeCinemaPalette(tema);
+      saved.customColors = {
+        bg: temaPalette.bg,
+        pill: temaPalette.pill,
+        sticker: temaPalette.sticker,
+      };
+    }
+    const cor1 = params.get('cor1') ?? params.get('bg');
+    const cor2 = params.get('cor2') ?? params.get('pill');
+    const cor3 = params.get('cor3') ?? params.get('sticker');
+    if (cor1 || cor2 || cor3) {
+      saved.customColors = {
+        bg: normalizeHexColor(cor1, saved.customColors.bg),
+        pill: normalizeHexColor(cor2, saved.customColors.pill),
+        sticker: normalizeHexColor(cor3, saved.customColors.sticker),
+      };
+      saved.autoColorChange = false;
+    }
     if (!Number.isNaN(tempo) && tempo >= 3 && tempo <= 60) saved.intervalSeconds = tempo;
     if (categoria) {
       saved.enabledCategories = categoria
@@ -124,9 +162,13 @@ function loadInitialSettings() {
     const barra = params.get('barra') ?? params.get('header');
     if (barra === '0' || barra === 'false') saved.hideHeader = true;
     if (params.get('cor') === 'fixa') saved.autoColorChange = false;
+    const letra = params.get('letra');
+    if (letra && TV_FONT_SCALES[letra]) saved.fontSize = letra;
   }
 
   if (!TV_THEMES[saved.themeId]) saved.themeId = DEFAULT_SETTINGS.themeId;
+  if (!TV_FONT_SCALES[saved.fontSize]) saved.fontSize = DEFAULT_SETTINGS.fontSize;
+  saved.customColors = normalizeCustomColors(saved.customColors);
   return saved;
 }
 
@@ -275,10 +317,15 @@ export default function CarouselMenu() {
           const safeTheme = TV_THEMES[remoteSettings.themeId]
             ? remoteSettings.themeId
             : DEFAULT_SETTINGS.themeId;
+          const safeFontSize = TV_FONT_SCALES[remoteSettings.fontSize]
+            ? remoteSettings.fontSize
+            : DEFAULT_SETTINGS.fontSize;
           const merged = {
             ...DEFAULT_SETTINGS,
             ...remoteSettings,
             themeId: safeTheme,
+            fontSize: safeFontSize,
+            customColors: normalizeCustomColors(remoteSettings.customColors),
           };
           settingsRef.current = merged;
           setSettings(merged);
@@ -497,32 +544,37 @@ export default function CarouselMenu() {
       ? currentGridSlide?.leadCategory || 'Pratos Principais'
       : 'Pratos Principais';
 
+  const customPalette = useMemo(
+    () => buildCustomPalette(settings.customColors),
+    [settings.customColors]
+  );
+
   const isColorPaused =
-    (isCinemaMode || isGridMode) &&
-    (!settings.autoColorChange || Boolean(settings.lockedColorCategory));
+    Boolean(settings.lockedColorCategory) ||
+    ((isCinemaMode || isGridMode) && !settings.autoColorChange);
 
   const activeDynamicPalette = useMemo(() => {
-    if (!settings.autoColorChange) {
-      return getStaticThemeCinemaPalette(settings.themeId);
-    }
     if (settings.lockedColorCategory) {
       return getCinemaPalette(settings.lockedColorCategory);
+    }
+    if (!settings.autoColorChange) {
+      return customPalette;
     }
     return getCinemaPalette(currentDynamicColorCategory);
   }, [
     settings.autoColorChange,
-    settings.themeId,
     settings.lockedColorCategory,
+    customPalette,
     currentDynamicColorCategory,
   ]);
 
   const theme = isFestiveActive
     ? buildCinemaTheme(FESTIVE_PALETTE)
-    : isCinemaMode
+    : settings.lockedColorCategory
       ? buildCinemaTheme(activeDynamicPalette)
-      : isGridMode && (settings.autoColorChange || settings.lockedColorCategory)
+      : (isCinemaMode || isGridMode) && settings.autoColorChange
         ? buildCinemaTheme(activeDynamicPalette)
-        : TV_THEMES[settings.themeId] || TV_THEMES.esmeralda;
+        : buildCinemaTheme(customPalette);
 
   // Navegação do Carrossel (qualquer ação manual ou automática do líder sincroniza todas as TVs)
   const goNextItem = useCallback(
@@ -864,7 +916,7 @@ export default function CarouselMenu() {
 
   return (
     <div
-      style={theme.stageStyle}
+      style={{ ...theme.stageStyle, ...getFontScaleVars(settings.fontSize) }}
       className={`tv-stage-screen flex min-h-screen flex-col transition-colors duration-1000 ease-out lg:h-screen lg:overflow-hidden ${theme.textPrimary}`}
     >
       {/* Cabeçalho TV Limpo (pode ser omitido para ecrã completo) */}
@@ -994,38 +1046,11 @@ export default function CarouselMenu() {
             intervalSeconds={settings.intervalSeconds}
             isPlaying={isPlaying}
             timerKey={timerKey}
+            showQrBadge={settings.showQrBadge}
+            qrListaUrl={qrListaUrl}
           />
         )}
       </main>
-
-      {/* Rodapé minimalista com apenas o QR Code (oculto no Cinema, Grelha 3×3 e Boas Festas) */}
-      {!loading &&
-        !isCinemaMode &&
-        !isGridMode &&
-        !isFestiveActive &&
-        settings.showQrBadge && (
-      <footer
-        className={`relative z-20 border-t transition-colors duration-500 ${theme.footerBg}`}
-      >
-        <div className="tv-shell-width tv-footer-pad mx-auto flex w-full items-center justify-end px-3 py-2 sm:px-5">
-          <Link
-            to="/lista"
-            title="Ver cardápio completo em lista"
-            aria-label="Abrir cardápio no telemóvel via QR Code"
-            className="tv-footer-qr inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-md transition hover:scale-105"
-          >
-            <QRCodeCanvas
-              value={qrListaUrl}
-              size={96}
-              style={{ width: '100%', height: '100%' }}
-              bgColor="#ffffff"
-              fgColor="#1b0a09"
-              level="M"
-            />
-          </Link>
-        </div>
-      </footer>
-      )}
 
       {/* Host permanente do leitor YouTube IFrame (continua a tocar mesmo com a barra oculta) */}
       <div

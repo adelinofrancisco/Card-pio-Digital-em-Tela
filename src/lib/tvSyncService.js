@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { normalizeCustomColors } from './tvThemes';
 import { YOUTUBE_MUSIC_STORAGE_KEY } from './youtubeMusic';
 
 function getSyncRoomSuffix() {
@@ -55,6 +56,8 @@ export function pickSyncSettings(settings) {
     autoDimControls: Boolean(settings.autoDimControls),
     autoColorChange: Boolean(settings.autoColorChange),
     lockedColorCategory: settings.lockedColorCategory ?? null,
+    customColors: normalizeCustomColors(settings.customColors),
+    fontSize: typeof settings.fontSize === 'string' ? settings.fontSize : 'normal',
     hideHeader: Boolean(settings.hideHeader),
     showFestiveSlide: settings.showFestiveSlide !== false,
   };

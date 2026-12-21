@@ -102,7 +102,7 @@ function GridPageSheet({ slide, theme, mode, orderRanks, isInitialMount }) {
                 className={`${isInitialMount && !isExiting ? 'animate-price-pop' : ''} tv-grid-price-wrap mt-2.5`}
               >
                 <span
-                  className={`tv-grid-price-pill inline-flex items-center rounded-2xl border-[3px] px-4 py-1.5 shadow-lg ${
+                  className={`tv-grid-price-pill inline-flex max-w-full items-center whitespace-nowrap rounded-2xl border-[3px] px-4 py-1.5 shadow-lg ${
                     isPratoDoDia ? theme.pricePillActive : theme.pricePill
                   }`}
                   style={
@@ -216,15 +216,22 @@ export default function CarouselGridSlide({
       </div>
 
       {/* Barra fina de progresso na base */}
-      <div className="tv-progress-bar h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-black/25">
+      <div
+        className={`tv-progress-bar h-1.5 w-full shrink-0 overflow-hidden rounded-full ${
+          theme.isLight ? 'bg-black/15' : 'bg-black/25'
+        }`}
+      >
         <div
           key={timerKey}
           className={`animate-progress-fill h-full w-full rounded-full ${
-            theme.flat ? 'bg-white' : 'bg-[#FBBF24]'
+            theme.flat ? (theme.isLight ? '' : 'bg-white') : 'bg-[#FBBF24]'
           }`}
           style={{
             animationDuration: `${pageSeconds}s`,
             animationPlayState: isPlaying ? 'running' : 'paused',
+            ...(theme.flat && theme.isLight && theme.palette
+              ? { backgroundColor: theme.palette.pill }
+              : {}),
           }}
         />
       </div>

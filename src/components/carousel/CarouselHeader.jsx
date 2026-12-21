@@ -129,7 +129,7 @@ export default function CarouselHeader({
               </span>
             </button>
 
-            {(layoutMode === 'cinema' || layoutMode === 'grid') && (
+            {(layoutMode === 'cinema' || layoutMode === 'grid' || isColorPaused) && (
               <button
                 type="button"
                 onClick={onToggleColorPause}

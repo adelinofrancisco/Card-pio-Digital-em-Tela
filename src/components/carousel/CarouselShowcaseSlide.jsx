@@ -1,8 +1,37 @@
+import { Link } from 'react-router-dom';
+import { QRCodeCanvas } from 'qrcode.react';
 import { Flame } from 'lucide-react';
 import { getCategoryAccent } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
 import PriceDisplay from './PriceDisplay';
+
+function ShowcaseQrLink({ qrListaUrl, className = '' }) {
+  return (
+    <Link
+      to="/lista"
+      title="Ver cardápio completo em lista"
+      aria-label="Abrir cardápio no telemóvel via QR Code"
+      className={`tv-showcase-qr inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-black/10 bg-white p-1.5 shadow-lg transition hover:scale-105 ${className}`}
+    >
+      <QRCodeCanvas
+        value={qrListaUrl}
+        size={280}
+        style={{ width: '100%', height: '100%' }}
+        bgColor="#ffffff"
+        fgColor="#1b0a09"
+        level="M"
+      />
+    </Link>
+  );
+}
+
+function getThemePillStyle(theme, active) {
+  if (!theme?.flat || !theme?.palette) return undefined;
+  return active
+    ? { backgroundColor: theme.palette.sticker, color: theme.palette.stickerText }
+    : { backgroundColor: theme.palette.pill, color: theme.palette.pillText };
+}
 
 export default function CarouselShowcaseSlide({
   slide,
@@ -12,6 +41,8 @@ export default function CarouselShowcaseSlide({
   intervalSeconds,
   isPlaying,
   timerKey,
+  showQrBadge = false,
+  qrListaUrl = '/lista',
 }) {
   const accent = getCategoryAccent(slide.category);
   const safeIndex = Math.min(activeItemIndex, Math.max(0, slide.items.length - 1));
@@ -63,7 +94,7 @@ export default function CarouselShowcaseSlide({
           {/* Detalhes e Preço Hero com cascata suave */}
           <div className="tv-col-7 tv-hero-text-col flex flex-col justify-center text-center">
             <h2
-              className={`tv-hero-title animate-reveal-up font-sans text-3xl font-black leading-[1.08] tracking-tight sm:text-5xl ${theme.textPrimary}`}
+              className={`tv-hero-title animate-reveal-up line-clamp-2 font-sans text-3xl font-black leading-[1.08] tracking-tight sm:text-5xl ${theme.textPrimary}`}
               style={{ animationDelay: '40ms' }}
             >
               {activeItem.nome}
@@ -71,7 +102,7 @@ export default function CarouselShowcaseSlide({
 
             {activeItem.descricao && (
               <p
-                className={`tv-hero-desc animate-reveal-up mt-4 max-w-2xl text-sm leading-relaxed sm:text-lg ${theme.textSecondary}`}
+                className={`tv-hero-desc animate-reveal-up mt-4 line-clamp-4 max-w-2xl text-sm leading-relaxed sm:text-lg ${theme.textSecondary}`}
                 style={{ animationDelay: '130ms' }}
               >
                 {activeItem.descricao}
@@ -80,26 +111,40 @@ export default function CarouselShowcaseSlide({
 
             <div className="tv-hero-pill-row mt-6 flex flex-wrap items-center justify-center gap-4">
               <div
-                className={`tv-hero-pill animate-price-pop inline-flex flex-col rounded-2xl border px-6 py-3.5 ${theme.pricePillActive}`}
-                style={{ animationDelay: '220ms' }}
+                className={`tv-hero-pill animate-price-pop inline-flex flex-col whitespace-nowrap rounded-2xl border px-6 py-3.5 ${theme.pricePillActive}`}
+                style={{ animationDelay: '220ms', ...(getThemePillStyle(theme, true) || {}) }}
               >
                 <span className="tv-hero-kicker text-[10px] font-extrabold uppercase tracking-[0.22em] opacity-80">
                   Preço Especial de Hoje
                 </span>
                 <PriceDisplay value={activeItem.preco} size="hero" className="mt-0.5" />
               </div>
+
+              {showQrBadge && (
+                <ShowcaseQrLink
+                  qrListaUrl={qrListaUrl}
+                  className="animate-price-pop"
+                />
+              )}
             </div>
           </div>
         </div>
 
         {/* Barra de progresso sólida do slide */}
-        <div className="tv-progress-bar relative mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+        <div
+          className={`tv-progress-bar relative mt-5 h-1.5 w-full overflow-hidden rounded-full ${
+            theme.isLight ? 'bg-black/15' : 'bg-white/15'
+          }`}
+        >
           <div
             key={timerKey}
-            className={`animate-progress-fill h-full w-full rounded-full ${accent.barBg}`}
+            className={`animate-progress-fill h-full w-full rounded-full ${
+              theme.flat ? '' : accent.barBg
+            }`}
             style={{
               animationDuration: `${intervalSeconds}s`,
               animationPlayState: isPlaying ? 'running' : 'paused',
+              ...(theme.flat && theme.palette ? { backgroundColor: theme.palette.pill } : {}),
             }}
           />
         </div>
@@ -151,7 +196,7 @@ export default function CarouselShowcaseSlide({
           <div className="tv-showcase-info flex flex-1 flex-col justify-between p-5">
             <div>
               <h2
-                className={`tv-showcase-title animate-reveal-up font-sans text-2xl font-black leading-tight tracking-tight sm:text-3xl ${theme.textPrimary}`}
+                className={`tv-showcase-title animate-reveal-up line-clamp-2 font-sans text-2xl font-black leading-tight tracking-tight sm:text-3xl ${theme.textPrimary}`}
                 style={{ animationDelay: '140ms' }}
               >
                 {activeItem.nome}
@@ -167,27 +212,38 @@ export default function CarouselShowcaseSlide({
               )}
             </div>
 
-            <div className="mt-3 pt-2">
-              <div className="flex flex-wrap items-end gap-3">
+            <div className="mt-2 pt-1">
+              <div className="flex items-end justify-between gap-3">
                 <div
-                  className={`tv-hero-pill animate-price-pop inline-flex flex-col rounded-2xl border px-4 py-2.5 sm:px-5 sm:py-3 ${theme.pricePillActive}`}
-                  style={{ animationDelay: '260ms' }}
+                  className={`tv-hero-pill animate-price-pop inline-flex shrink-0 flex-col whitespace-nowrap rounded-2xl border px-4 py-2.5 sm:px-5 sm:py-3 ${theme.pricePillActive}`}
+                  style={{ animationDelay: '260ms', ...(getThemePillStyle(theme, true) || {}) }}
                 >
                   <span className="tv-hero-kicker text-[10px] font-extrabold uppercase tracking-[0.2em] opacity-80">
                     Preço
                   </span>
                   <PriceDisplay value={activeItem.preco} size="lg" />
                 </div>
+
+                {showQrBadge && <ShowcaseQrLink qrListaUrl={qrListaUrl} />}
               </div>
 
               {/* Barra de progresso sólida para o próximo item */}
-              <div className="tv-progress-bar mt-4 h-1.5 w-full overflow-hidden rounded-full bg-black/20">
+              <div
+                className={`tv-progress-bar mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
+                  theme.isLight ? 'bg-black/15' : 'bg-black/20'
+                }`}
+              >
                 <div
                   key={timerKey}
-                  className={`animate-progress-fill h-full w-full rounded-full ${accent.barBg}`}
+                  className={`animate-progress-fill h-full w-full rounded-full ${
+                    theme.flat ? '' : accent.barBg
+                  }`}
                   style={{
                     animationDuration: `${intervalSeconds}s`,
                     animationPlayState: isPlaying ? 'running' : 'paused',
+                    ...(theme.flat && theme.palette
+                      ? { backgroundColor: theme.palette.pill }
+                      : {}),
                   }}
                 />
               </div>
@@ -209,7 +265,14 @@ export default function CarouselShowcaseSlide({
           <div>
             <div className="flex items-center gap-2.5">
               <span
-                className={`tv-pill-sm inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider shadow-sm ${accent.pillBg}`}
+                className={`tv-category-pill inline-flex items-center rounded-full px-4 py-1.5 text-sm font-extrabold uppercase tracking-wider shadow-sm sm:text-base ${
+                  theme.flat ? '' : accent.pillBg
+                }`}
+                style={
+                  theme.flat && theme.palette
+                    ? { backgroundColor: theme.palette.pill, color: theme.palette.pillText }
+                    : undefined
+                }
               >
                 {slide.title}
               </span>
@@ -283,9 +346,10 @@ export default function CarouselShowcaseSlide({
 
                   {/* Preço bem visível à distância */}
                   <div
-                    className={`tv-showcase-price-box shrink-0 rounded-xl border px-3 py-2 text-right transition-all sm:px-4 sm:py-2.5 ${
+                    className={`tv-showcase-price-box shrink-0 whitespace-nowrap rounded-xl border px-3 py-2 text-right transition-all sm:px-4 sm:py-2.5 ${
                       isSelected ? theme.pricePillActive : theme.pricePill
                     }`}
+                    style={getThemePillStyle(theme, isSelected)}
                   >
                     <PriceDisplay value={item.preco} size="md" />
                   </div>

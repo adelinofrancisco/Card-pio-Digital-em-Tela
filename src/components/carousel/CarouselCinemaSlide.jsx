@@ -48,8 +48,12 @@ export default function CarouselCinemaSlide({
           style={{ animationDelay: '260ms' }}
         >
           <div
-            className="tv-cinema-sticker max-w-[220px] rounded-2xl border-2 border-white/90 px-4 py-2 text-center shadow-[0_14px_28px_-8px_rgba(0,0,0,0.42)] sm:max-w-[280px] sm:px-5 sm:py-2.5"
-            style={{ backgroundColor: palette.sticker, color: palette.stickerText }}
+            className="tv-cinema-sticker max-w-[220px] rounded-2xl border-2 px-4 py-2 text-center shadow-[0_14px_28px_-8px_rgba(0,0,0,0.42)] sm:max-w-[280px] sm:px-5 sm:py-2.5"
+            style={{
+              backgroundColor: palette.sticker,
+              color: palette.stickerText,
+              borderColor: isLight ? 'rgba(30,20,16,0.2)' : 'rgba(255,255,255,0.9)',
+            }}
           >
             {isPratoDoDia ? (
               <>
@@ -83,7 +87,7 @@ export default function CarouselCinemaSlide({
         >
           <h2
             className={`tv-cinema-title animate-reveal-up line-clamp-3 font-sans text-4xl font-black leading-[1.03] tracking-tight sm:text-6xl ${
-              isLight ? 'text-[#28110B]' : 'text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.22)]'
+              isLight ? 'text-[#1E1410]' : 'text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.22)]'
             }`}
             style={{ animationDelay: '0ms' }}
           >
@@ -92,8 +96,8 @@ export default function CarouselCinemaSlide({
 
           {activeItem.descricao && (
             <p
-              className={`tv-cinema-desc animate-reveal-up mt-4 line-clamp-4 max-w-xl text-base font-medium leading-snug sm:text-xl ${
-                isLight ? 'text-[#5C2E20]' : 'text-white/95'
+              className={`tv-cinema-desc animate-reveal-up mt-4 line-clamp-3 max-w-xl text-base font-medium leading-snug sm:text-xl ${
+                isLight ? 'text-[#3F2A22]' : 'text-white/95'
               }`}
               style={{ animationDelay: '175ms' }}
             >
@@ -103,8 +107,12 @@ export default function CarouselCinemaSlide({
 
           <div className="tv-cinema-pill-wrap animate-price-pop mt-6 sm:mt-8" style={{ animationDelay: '260ms' }}>
             <div
-              className="tv-cinema-pill inline-flex items-start rounded-2xl border-4 border-white px-5 py-2.5 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.45)] sm:px-7 sm:py-3"
-              style={{ backgroundColor: palette.pill, color: palette.pillText }}
+              className="tv-cinema-pill inline-flex items-start whitespace-nowrap rounded-2xl border-4 px-5 py-2.5 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.45)] sm:px-7 sm:py-3"
+              style={{
+                backgroundColor: palette.pill,
+                color: palette.pillText,
+                borderColor: isLight ? 'rgba(30,20,16,0.2)' : '#FFFFFF',
+              }}
             >
               <span className="tv-cinema-price-int text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl">
                 {price.integer}
@@ -178,7 +186,7 @@ export default function CarouselCinemaSlide({
           >
             <QRCodeCanvas
               value={qrListaUrl}
-              size={96}
+              size={192}
               style={{ width: '100%', height: '100%' }}
               bgColor="#ffffff"
               fgColor="#1b0a09"
@@ -196,13 +204,18 @@ export default function CarouselCinemaSlide({
       </div>
 
       {/* Barra de progresso fina e sólida */}
-      <div className="tv-progress-bar absolute inset-x-0 bottom-0 z-20 h-1.5 bg-black/20">
+      <div
+        className={`tv-progress-bar absolute inset-x-0 bottom-0 z-20 h-1.5 ${
+          isLight ? 'bg-black/15' : 'bg-black/20'
+        }`}
+      >
         <div
           key={timerKey}
-          className="animate-progress-fill h-full w-full bg-white"
+          className="animate-progress-fill h-full w-full"
           style={{
             animationDuration: `${intervalSeconds}s`,
             animationPlayState: isPlaying ? 'running' : 'paused',
+            backgroundColor: isLight ? palette.pill : '#FFFFFF',
           }}
         />
       </div>
