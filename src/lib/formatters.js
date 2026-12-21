@@ -7,7 +7,7 @@
 export const RESTAURANT_INFO = {
   name: '4E&F, Lda',
   shortName: '4E&F, Lda',
-  location: 'Lubango - Centro-Comercial Millennium',
+  location: 'Lubango-Arimba em direção às Bombas de Combustível',
   hours: 'Aberto das 08h - 22h',
   phoneDisplay: '+244 940 901 354',
   whatsappNumber: '244940901354',

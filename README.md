@@ -1,6 +1,6 @@
 # Menu Digital Carrossel — 4E&F, Lda
 
-Aplicação web de **Menu Carrossel para Ecrãs/TVs de Restaurante** + **Cardápio em Lista para Mesas (QR Code)** com Painel Administrativo protegido, desenvolvida em **React (Vite)**, **Tailwind CSS** e **Supabase** para a **4E&F, Lda** (Lubango - Centro-Comercial Millennium).
+Aplicação web de **Menu Carrossel para Ecrãs/TVs de Restaurante** + **Cardápio em Lista para Mesas (QR Code)** com Painel Administrativo protegido, desenvolvida em **React (Vite)**, **Tailwind CSS** e **Supabase** para a **4E&F, Lda** (Lubango-Arimba em direção às Bombas de Combustível).
 
 ## Funcionalidades Principais
 

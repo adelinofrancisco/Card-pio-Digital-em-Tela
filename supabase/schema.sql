@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 4E&F, Lda — MENU DIGITAL
 -- Script SQL completo para Supabase (Tabela, Índices, RLS e Dados Iniciais)
--- Localização: Lubango - Centro-Comercial Millennium | WhatsApp: +244 940 901 354
+-- Localização: Lubango-Arimba em direção às Bombas de Combustível | WhatsApp: +244 940 901 354
 -- ============================================================================
 
 -- 1. Criação da tabela principal de itens do menu

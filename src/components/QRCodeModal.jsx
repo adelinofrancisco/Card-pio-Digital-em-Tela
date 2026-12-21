@@ -102,7 +102,7 @@ export default function QRCodeModal({ isOpen, onClose }) {
     // Rodapé informativo
     ctx.fillStyle = '#F5E6D3';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText(RESTAURANT_INFO.location, width / 2, 910);
+    ctx.fillText(RESTAURANT_INFO.location, width / 2, 910, width - 110);
 
     ctx.fillStyle = '#D6B8A3';
     ctx.font = '500 22px sans-serif';
