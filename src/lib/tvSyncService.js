@@ -50,6 +50,9 @@ export function pickSyncSettings(settings) {
     themeId: settings.themeId,
     intervalSeconds: settings.intervalSeconds,
     gridIntervalSeconds: settings.gridIntervalSeconds ?? 6,
+    showProgressBar: settings.showProgressBar !== false,
+    progressBarSpeed: settings.progressBarSpeed ?? 1,
+    progressBarEasing: settings.progressBarEasing || 'linear',
     enabledCategories: Array.isArray(settings.enabledCategories)
       ? settings.enabledCategories
       : [],

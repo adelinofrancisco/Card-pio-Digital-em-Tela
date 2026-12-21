@@ -639,10 +639,24 @@ export const TV_SPEED_OPTIONS = [
 ];
 
 export const TV_GRID_SPEED_OPTIONS = [
-  { seconds: 4, label: '4s', hint: 'Rápido' },
-  { seconds: 6, label: '6s', hint: 'Equilibrado' },
-  { seconds: 9, label: '9s', hint: 'Confortável' },
-  { seconds: 14, label: '14s', hint: 'Calmo' },
+  { seconds: 3, label: '3s', hint: 'Rápido' },
+  { seconds: 5, label: '5s', hint: 'Ágil' },
+  { seconds: 8, label: '8s', hint: 'Equilibrado' },
+  { seconds: 12, label: '12s', hint: 'Calmo' },
+];
+
+export const TV_PROGRESS_SPEED_OPTIONS = [
+  { speed: 0.5, label: '0.5×', hint: 'Suave' },
+  { speed: 1, label: '1×', hint: 'Igual Slide' },
+  { speed: 1.5, label: '1.5×', hint: 'Ágil' },
+  { speed: 2, label: '2×', hint: 'Rápida' },
+  { speed: 3, label: '3×', hint: 'Turbo' },
+];
+
+export const TV_PROGRESS_EASINGS = [
+  { id: 'linear', label: 'Constante', hint: 'Ritmo uniforme' },
+  { id: 'ease-out', label: 'Rápida no início', hint: 'Arranque veloz' },
+  { id: 'ease-in-out', label: 'Aceleração suave', hint: 'Início e fim suaves' },
 ];
 
 export const TV_INITIAL_SCENE = {
@@ -695,6 +709,9 @@ export const DEFAULT_TV_SETTINGS = {
   fontSize: 'normal', // 'normal' | 'medium' | 'large' | 'xlarge'
   intervalSeconds: 5,
   gridIntervalSeconds: 6,
+  showProgressBar: true,
+  progressBarSpeed: 1,
+  progressBarEasing: 'linear',
   enabledCategories: [], // [] = todas
   showQrBadge: true,
   autoColorChange: true,
@@ -713,14 +730,25 @@ export function normalizeTvSettings(raw, fallback = DEFAULT_TV_SETTINGS) {
   const safeFontSize = TV_FONT_SCALES[raw?.fontSize] ? raw.fontSize : fallback.fontSize;
   const rawSeconds = Number(raw?.intervalSeconds);
   const safeInterval =
-    !Number.isNaN(rawSeconds) && rawSeconds >= 2 && rawSeconds <= 60
+    !Number.isNaN(rawSeconds) && rawSeconds >= 1 && rawSeconds <= 60
       ? Math.round(rawSeconds)
       : fallback.intervalSeconds;
   const rawGridSeconds = Number(raw?.gridIntervalSeconds);
   const safeGridInterval =
-    !Number.isNaN(rawGridSeconds) && rawGridSeconds >= 3 && rawGridSeconds <= 60
+    !Number.isNaN(rawGridSeconds) && rawGridSeconds >= 2 && rawGridSeconds <= 60
       ? Math.round(rawGridSeconds)
       : fallback.gridIntervalSeconds ?? 6;
+  const rawBarSpeed = Number(raw?.progressBarSpeed);
+  const safeBarSpeed =
+    Number.isFinite(rawBarSpeed) && rawBarSpeed >= 0.5 && rawBarSpeed <= 3
+      ? Math.round(rawBarSpeed * 10) / 10
+      : fallback.progressBarSpeed ?? 1;
+  const safeBarEasing =
+    raw?.progressBarEasing === 'ease-out' || raw?.progressBarEasing === 'ease-in-out'
+      ? raw.progressBarEasing
+      : raw?.progressBarEasing === 'linear'
+        ? 'linear'
+        : fallback.progressBarEasing ?? 'linear';
   const safeAnnouncements = normalizeAnnouncements(
     raw?.announcements ?? fallback.announcements
   );
@@ -738,6 +766,9 @@ export function normalizeTvSettings(raw, fallback = DEFAULT_TV_SETTINGS) {
     fontSize: safeFontSize,
     intervalSeconds: safeInterval,
     gridIntervalSeconds: safeGridInterval,
+    showProgressBar: raw?.showProgressBar !== false,
+    progressBarSpeed: safeBarSpeed,
+    progressBarEasing: safeBarEasing,
     enabledCategories: Array.isArray(raw?.enabledCategories) ? raw.enabledCategories : [],
     showQrBadge: raw?.showQrBadge !== false,
     autoColorChange: raw?.autoColorChange !== false,
@@ -822,7 +853,7 @@ export function loadSavedTvSettings(
       };
       saved.autoColorChange = false;
     }
-    if (!Number.isNaN(tempo) && tempo >= 2 && tempo <= 60) {
+    if (!Number.isNaN(tempo) && tempo >= 1 && tempo <= 60) {
       saved.intervalSeconds = Math.round(tempo);
     }
     if (categoria) {

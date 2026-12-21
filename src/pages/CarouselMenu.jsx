@@ -343,8 +343,8 @@ export default function CarouselMenu() {
     }
   }, [totalCinemaSteps, totalGridSteps, slides, updateScene]);
 
-  const gridPageSeconds = Math.max(3, Number(settings.gridIntervalSeconds) || 6);
-  const festiveDurationSeconds = Math.max(4, Number(settings.gridIntervalSeconds) || 8);
+  const gridPageSeconds = Math.max(2, Number(settings.gridIntervalSeconds) || 6);
+  const festiveDurationSeconds = Math.max(3, Number(settings.gridIntervalSeconds) || 8);
 
   // Temporizador automático conduzido apenas pela tela líder
   useEffect(() => {
@@ -419,6 +419,15 @@ export default function CarouselMenu() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const progressBarConfig = useMemo(
+    () => ({
+      show: settings.showProgressBar !== false,
+      speed: settings.progressBarSpeed ?? 1,
+      easing: settings.progressBarEasing || 'linear',
+    }),
+    [settings.showProgressBar, settings.progressBarSpeed, settings.progressBarEasing]
+  );
+
   const qrListaUrl = useMemo(() => getPublicAppUrl('/lista'), []);
   const activeAnnouncement = useMemo(() => {
     if (!settings.activeAnnouncementId || settings.activeAnnouncementId === 'natal') {
@@ -428,7 +437,7 @@ export default function CarouselMenu() {
       (settings.announcements || []).find((a) => a.id === settings.activeAnnouncementId) || null
     );
   }, [settings.activeAnnouncementId, settings.announcements]);
-  const timerKey = `${settings.layout}-${slideIndex}-${activeItemIndex}-${cinemaFlatIndex}-${gridSlideIndex}-${manualTick}-${settings.intervalSeconds}-${gridPageSeconds}-${settings.activeAnnouncementId || 'natal'}`;
+  const timerKey = `${settings.layout}-${slideIndex}-${activeItemIndex}-${cinemaFlatIndex}-${gridSlideIndex}-${manualTick}-${settings.intervalSeconds}-${gridPageSeconds}-${settings.progressBarSpeed ?? 1}-${settings.progressBarEasing || 'linear'}-${settings.activeAnnouncementId || 'natal'}`;
 
   return (
     <div
@@ -479,12 +488,14 @@ export default function CarouselMenu() {
               timerKey={timerKey}
               showQrBadge={settings.showQrBadge}
               qrListaUrl={qrListaUrl}
+              progressBarConfig={progressBarConfig}
             />
           ) : (
             <CarouselFestiveSlide
               durationSeconds={festiveDurationSeconds}
               isPlaying={isPlaying}
               timerKey={timerKey}
+              progressBarConfig={progressBarConfig}
             />
           )
         ) : settings.layout === 'cinema' ? (
@@ -497,6 +508,7 @@ export default function CarouselMenu() {
             showQrBadge={settings.showQrBadge}
             qrListaUrl={qrListaUrl}
             paletteOverride={activeDynamicPalette}
+            progressBarConfig={progressBarConfig}
           />
         ) : settings.layout === 'grid' ? (
           <CarouselGridSlide
@@ -506,6 +518,7 @@ export default function CarouselMenu() {
             pageSeconds={gridPageSeconds}
             isPlaying={isPlaying}
             timerKey={timerKey}
+            progressBarConfig={progressBarConfig}
           />
         ) : (
           <CarouselShowcaseSlide
@@ -517,6 +530,7 @@ export default function CarouselMenu() {
             timerKey={timerKey}
             showQrBadge={settings.showQrBadge}
             qrListaUrl={qrListaUrl}
+            progressBarConfig={progressBarConfig}
           />
         )}
       </main>

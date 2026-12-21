@@ -1,3 +1,5 @@
+import SlideProgressBar from './SlideProgressBar';
+
 const SNOWFLAKES = [
   { left: '4%', size: 5, dur: '10.5s', delay: '-2s', drift: '20px', opacity: 0.48 },
   { left: '11%', size: 4, dur: '9.2s', delay: '-5.4s', drift: '-16px', opacity: 0.42 },
@@ -213,6 +215,7 @@ export default function CarouselFestiveSlide({
   durationSeconds = 10,
   isPlaying = true,
   timerKey,
+  progressBarConfig = {},
 }) {
   return (
     <section
@@ -363,16 +366,16 @@ export default function CarouselFestiveSlide({
       </div>
 
       {/* Barra fina de progresso na base */}
-      <div className="tv-progress-bar relative z-20 h-1.5 w-full shrink-0 overflow-hidden bg-black/35">
-        <div
-          key={timerKey}
-          className="animate-progress-fill h-full w-full bg-[#FFD166]"
-          style={{
-            animationDuration: `${durationSeconds}s`,
-            animationPlayState: isPlaying ? 'running' : 'paused',
-          }}
-        />
-      </div>
+      <SlideProgressBar
+        durationSeconds={durationSeconds}
+        isPlaying={isPlaying}
+        timerKey={timerKey}
+        show={progressBarConfig.show !== false}
+        speed={progressBarConfig.speed}
+        easing={progressBarConfig.easing}
+        containerClassName="relative z-20 h-1.5 w-full shrink-0 overflow-hidden bg-black/35"
+        fillClassName="h-full w-full bg-[#FFD166]"
+      />
     </section>
   );
 }

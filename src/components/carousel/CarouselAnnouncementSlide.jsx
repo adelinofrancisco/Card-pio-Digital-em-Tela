@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { RESTAURANT_INFO } from '../../lib/formatters';
+import SlideProgressBar from './SlideProgressBar';
 
 /**
  * Ecrã de anúncio personalizado em tela cheia para as TVs (foto local/URL e mensagem),
@@ -13,6 +14,7 @@ export default function CarouselAnnouncementSlide({
   timerKey,
   showQrBadge = true,
   qrListaUrl = '',
+  progressBarConfig = {},
 }) {
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -194,16 +196,16 @@ export default function CarouselAnnouncementSlide({
       </div>
 
       {/* Barra fina de progresso na base */}
-      <div className="tv-progress-bar relative z-20 h-1.5 w-full shrink-0 overflow-hidden bg-black/40">
-        <div
-          key={timerKey}
-          className="animate-progress-fill h-full w-full bg-amber-400"
-          style={{
-            animationDuration: `${durationSeconds}s`,
-            animationPlayState: isPlaying ? 'running' : 'paused',
-          }}
-        />
-      </div>
+      <SlideProgressBar
+        durationSeconds={durationSeconds}
+        isPlaying={isPlaying}
+        timerKey={timerKey}
+        show={progressBarConfig.show !== false}
+        speed={progressBarConfig.speed}
+        easing={progressBarConfig.easing}
+        containerClassName="relative z-20 h-1.5 w-full shrink-0 overflow-hidden bg-black/40"
+        fillClassName="h-full w-full bg-amber-400"
+      />
     </section>
   );
 }

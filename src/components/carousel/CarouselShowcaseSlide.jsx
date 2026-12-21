@@ -5,6 +5,7 @@ import { getCategoryAccent } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
 import PriceDisplay from './PriceDisplay';
+import SlideProgressBar from './SlideProgressBar';
 
 function ShowcaseQrLink({ qrListaUrl, className = '' }) {
   return (
@@ -43,6 +44,7 @@ export default function CarouselShowcaseSlide({
   timerKey,
   showQrBadge = false,
   qrListaUrl = '/lista',
+  progressBarConfig = {},
 }) {
   const accent = getCategoryAccent(slide.category);
   const safeIndex = Math.min(activeItemIndex, Math.max(0, slide.items.length - 1));
@@ -131,23 +133,21 @@ export default function CarouselShowcaseSlide({
         </div>
 
         {/* Barra de progresso sólida do slide */}
-        <div
-          className={`tv-progress-bar relative mt-5 h-1.5 w-full overflow-hidden rounded-full ${
+        <SlideProgressBar
+          durationSeconds={intervalSeconds}
+          isPlaying={isPlaying}
+          timerKey={timerKey}
+          show={progressBarConfig.show !== false}
+          speed={progressBarConfig.speed}
+          easing={progressBarConfig.easing}
+          containerClassName={`relative mt-5 h-1.5 w-full overflow-hidden rounded-full ${
             theme.isLight ? 'bg-black/15' : 'bg-white/15'
           }`}
-        >
-          <div
-            key={timerKey}
-            className={`animate-progress-fill h-full w-full rounded-full ${
-              theme.flat ? '' : accent.barBg
-            }`}
-            style={{
-              animationDuration: `${intervalSeconds}s`,
-              animationPlayState: isPlaying ? 'running' : 'paused',
-              ...(theme.flat && theme.palette ? { backgroundColor: theme.palette.pill } : {}),
-            }}
-          />
-        </div>
+          fillClassName={`h-full w-full rounded-full ${theme.flat ? '' : accent.barBg}`}
+          fillStyle={
+            theme.flat && theme.palette ? { backgroundColor: theme.palette.pill } : {}
+          }
+        />
       </section>
     );
   }
@@ -228,25 +228,21 @@ export default function CarouselShowcaseSlide({
               </div>
 
               {/* Barra de progresso sólida para o próximo item */}
-              <div
-                className={`tv-progress-bar mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
+              <SlideProgressBar
+                durationSeconds={intervalSeconds}
+                isPlaying={isPlaying}
+                timerKey={timerKey}
+                show={progressBarConfig.show !== false}
+                speed={progressBarConfig.speed}
+                easing={progressBarConfig.easing}
+                containerClassName={`mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
                   theme.isLight ? 'bg-black/15' : 'bg-black/20'
                 }`}
-              >
-                <div
-                  key={timerKey}
-                  className={`animate-progress-fill h-full w-full rounded-full ${
-                    theme.flat ? '' : accent.barBg
-                  }`}
-                  style={{
-                    animationDuration: `${intervalSeconds}s`,
-                    animationPlayState: isPlaying ? 'running' : 'paused',
-                    ...(theme.flat && theme.palette
-                      ? { backgroundColor: theme.palette.pill }
-                      : {}),
-                  }}
-                />
-              </div>
+                fillClassName={`h-full w-full rounded-full ${theme.flat ? '' : accent.barBg}`}
+                fillStyle={
+                  theme.flat && theme.palette ? { backgroundColor: theme.palette.pill } : {}
+                }
+              />
             </div>
           </div>
         </div>

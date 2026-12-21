@@ -5,6 +5,7 @@ import { splitKwanzaParts } from '../../lib/formatters';
 import { getCinemaPalette } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
+import SlideProgressBar from './SlideProgressBar';
 
 /**
  * Modo Cinema — estilo "Digital Menu Board":
@@ -21,6 +22,7 @@ export default function CarouselCinemaSlide({
   showQrBadge = false,
   qrListaUrl = '/lista',
   paletteOverride = null,
+  progressBarConfig = {},
 }) {
   if (!items || items.length === 0) return null;
 
@@ -224,21 +226,19 @@ export default function CarouselCinemaSlide({
       </div>
 
       {/* Barra de progresso fina e sólida */}
-      <div
-        className={`tv-progress-bar absolute inset-x-0 bottom-0 z-20 h-1.5 ${
+      <SlideProgressBar
+        durationSeconds={intervalSeconds}
+        isPlaying={isPlaying}
+        timerKey={timerKey}
+        show={progressBarConfig.show !== false}
+        speed={progressBarConfig.speed}
+        easing={progressBarConfig.easing}
+        containerClassName={`absolute inset-x-0 bottom-0 z-20 h-1.5 ${
           isLight ? 'bg-black/15' : 'bg-black/20'
         }`}
-      >
-        <div
-          key={timerKey}
-          className="animate-progress-fill h-full w-full"
-          style={{
-            animationDuration: `${intervalSeconds}s`,
-            animationPlayState: isPlaying ? 'running' : 'paused',
-            backgroundColor: isLight ? palette.pill : '#FFFFFF',
-          }}
-        />
-      </div>
+        fillClassName="h-full w-full"
+        fillStyle={{ backgroundColor: isLight ? palette.pill : '#FFFFFF' }}
+      />
     </section>
   );
 }

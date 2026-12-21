@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
 import DishPhoto from './DishPhoto';
 import PriceDisplay from './PriceDisplay';
+import SlideProgressBar from './SlideProgressBar';
 
 /**
  * Gera uma ordem orgânica por fila: dentro de cada linha mantém o fluxo livre
@@ -135,6 +136,7 @@ export default function CarouselGridSlide({
   pageSeconds,
   isPlaying,
   timerKey,
+  progressBarConfig = {},
 }) {
   const safeIndex = slides.length > 0 ? Math.min(slideIndex, slides.length - 1) : 0;
   const activeCount = slides[safeIndex]?.items?.length || 9;
@@ -216,25 +218,25 @@ export default function CarouselGridSlide({
       </div>
 
       {/* Barra fina de progresso na base */}
-      <div
-        className={`tv-progress-bar h-1.5 w-full shrink-0 overflow-hidden rounded-full ${
+      <SlideProgressBar
+        durationSeconds={pageSeconds}
+        isPlaying={isPlaying}
+        timerKey={timerKey}
+        show={progressBarConfig.show !== false}
+        speed={progressBarConfig.speed}
+        easing={progressBarConfig.easing}
+        containerClassName={`h-1.5 w-full shrink-0 overflow-hidden rounded-full ${
           theme.isLight ? 'bg-black/15' : 'bg-black/25'
         }`}
-      >
-        <div
-          key={timerKey}
-          className={`animate-progress-fill h-full w-full rounded-full ${
-            theme.flat ? (theme.isLight ? '' : 'bg-white') : 'bg-[#FBBF24]'
-          }`}
-          style={{
-            animationDuration: `${pageSeconds}s`,
-            animationPlayState: isPlaying ? 'running' : 'paused',
-            ...(theme.flat && theme.isLight && theme.palette
-              ? { backgroundColor: theme.palette.pill }
-              : {}),
-          }}
-        />
-      </div>
+        fillClassName={`h-full w-full rounded-full ${
+          theme.flat ? (theme.isLight ? '' : 'bg-white') : 'bg-[#FBBF24]'
+        }`}
+        fillStyle={
+          theme.flat && theme.isLight && theme.palette
+            ? { backgroundColor: theme.palette.pill }
+            : {}
+        }
+      />
     </section>
   );
 }

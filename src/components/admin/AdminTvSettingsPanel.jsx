@@ -22,6 +22,8 @@ import {
   normalizeHexColor,
   TV_FONT_SCALES,
   TV_GRID_SPEED_OPTIONS,
+  TV_PROGRESS_EASINGS,
+  TV_PROGRESS_SPEED_OPTIONS,
   TV_SPEED_OPTIONS,
 } from '../../lib/tvThemes';
 
@@ -414,11 +416,22 @@ export default function AdminTvSettingsPanel({
 
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Tempo por Produto (Vitrine & Cinema) */}
-          <div className="rounded-xl border border-stone-800/90 bg-stone-900/50 p-4">
+          <div
+            className={`rounded-xl border p-4 transition ${
+              settings.layout !== 'grid'
+                ? 'border-amber-400/50 bg-amber-500/5'
+                : 'border-stone-800/90 bg-stone-900/50'
+            }`}
+          >
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-extrabold text-stone-100">
                 <Timer className="h-3.5 w-3.5 text-amber-400" />
                 <span>Slides (Vitrine &amp; Cinema)</span>
+                {settings.layout !== 'grid' && (
+                  <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-stone-950">
+                    Em uso
+                  </span>
+                )}
               </span>
               <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-300">
                 {settings.intervalSeconds}s / slide
@@ -449,12 +462,12 @@ export default function AdminTvSettingsPanel({
             </div>
 
             <div className="mt-3 flex items-center gap-3">
-              <span className="text-[11px] font-semibold text-stone-400">2s</span>
+              <span className="text-[11px] font-semibold text-stone-400">1s</span>
               <input
                 type="range"
-                min={2}
+                min={1}
                 max={30}
-                value={Math.min(30, Math.max(2, Number(settings.intervalSeconds) || 5))}
+                value={Math.min(30, Math.max(1, Number(settings.intervalSeconds) || 5))}
                 onChange={(e) => onUpdateSettings({ intervalSeconds: Number(e.target.value) })}
                 aria-label="Tempo por slide em Vitrine e Cinema"
                 className="h-1.5 flex-1 cursor-pointer accent-amber-400"
@@ -464,11 +477,22 @@ export default function AdminTvSettingsPanel({
           </div>
 
           {/* Tempo por Página na Grelha 3x3 & Anúncios */}
-          <div className="rounded-xl border border-stone-800/90 bg-stone-900/50 p-4">
+          <div
+            className={`rounded-xl border p-4 transition ${
+              settings.layout === 'grid'
+                ? 'border-amber-400/50 bg-amber-500/5'
+                : 'border-stone-800/90 bg-stone-900/50'
+            }`}
+          >
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-extrabold text-stone-100">
                 <Timer className="h-3.5 w-3.5 text-amber-400" />
                 <span>Páginas (Grelha 3×3 &amp; Anúncios)</span>
+                {settings.layout === 'grid' && (
+                  <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-stone-950">
+                    Em uso
+                  </span>
+                )}
               </span>
               <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-300">
                 {settings.gridIntervalSeconds ?? 6}s / tela
@@ -499,12 +523,12 @@ export default function AdminTvSettingsPanel({
             </div>
 
             <div className="mt-3 flex items-center gap-3">
-              <span className="text-[11px] font-semibold text-stone-400">3s</span>
+              <span className="text-[11px] font-semibold text-stone-400">2s</span>
               <input
                 type="range"
-                min={3}
+                min={2}
                 max={30}
-                value={Math.min(30, Math.max(3, Number(settings.gridIntervalSeconds) || 6))}
+                value={Math.min(30, Math.max(2, Number(settings.gridIntervalSeconds) || 6))}
                 onChange={(e) => onUpdateSettings({ gridIntervalSeconds: Number(e.target.value) })}
                 aria-label="Tempo por página na Grelha 3×3 e Anúncios"
                 className="h-1.5 flex-1 cursor-pointer accent-amber-400"
@@ -512,6 +536,123 @@ export default function AdminTvSettingsPanel({
               <span className="text-[11px] font-semibold text-stone-400">30s</span>
             </div>
           </div>
+        </div>
+
+        {/* Configuração específica da Barra de Progresso na base das TVs */}
+        <div className="mt-4 rounded-xl border border-stone-800/90 bg-stone-900/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-extrabold text-stone-100">
+                Velocidade da Barra de Progresso (base da TV)
+              </span>
+              <p className="text-[11px] text-stone-400">
+                Controle a rapidez e o movimento da barra de avanço na parte inferior do ecrã
+                {settings.showProgressBar !== false && (
+                  <>
+                    {' '}
+                    · Duração atual da barra:{' '}
+                    <strong className="text-amber-300">
+                      {Math.max(
+                        0.6,
+                        (settings.layout === 'grid'
+                          ? Number(settings.gridIntervalSeconds) || 6
+                          : Number(settings.intervalSeconds) || 5) /
+                          (Number(settings.progressBarSpeed) || 1)
+                      ).toFixed(1)}
+                      s
+                    </strong>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-700 bg-stone-950/60 px-3 py-1.5 text-xs font-bold text-stone-200 transition hover:border-amber-400/50">
+              <input
+                type="checkbox"
+                checked={settings.showProgressBar !== false}
+                onChange={(e) => onUpdateSettings({ showProgressBar: e.target.checked })}
+                className="h-4 w-4 accent-amber-400"
+              />
+              <span>Mostrar Barra</span>
+            </label>
+          </div>
+
+          {settings.showProgressBar !== false && (
+            <div className="mt-3.5 grid gap-4 lg:grid-cols-12">
+              <div className="space-y-2.5 lg:col-span-7">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {TV_PROGRESS_SPEED_OPTIONS.map((opt) => {
+                    const current = Number(settings.progressBarSpeed ?? 1);
+                    const active = Math.abs(current - opt.speed) < 0.05;
+                    return (
+                      <button
+                        key={opt.speed}
+                        type="button"
+                        onClick={() => onUpdateSettings({ progressBarSpeed: opt.speed })}
+                        className={`rounded-xl border px-1.5 py-2 text-center transition ${
+                          active
+                            ? 'border-amber-400 bg-amber-400 text-stone-950 font-black'
+                            : 'border-stone-800 bg-stone-900/80 text-stone-200 hover:border-stone-600'
+                        }`}
+                      >
+                        <span className="block text-xs font-extrabold">{opt.label}</span>
+                        <span className={`block text-[10px] ${active ? 'text-stone-900' : 'text-stone-400'}`}>
+                          {opt.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-semibold text-stone-400">0.5×</span>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={3}
+                    step={0.1}
+                    value={Math.min(3, Math.max(0.5, Number(settings.progressBarSpeed ?? 1)))}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        progressBarSpeed: Math.round(Number(e.target.value) * 10) / 10,
+                      })
+                    }
+                    aria-label="Multiplicador de velocidade da barra de progresso"
+                    className="h-1.5 flex-1 cursor-pointer accent-amber-400"
+                  />
+                  <span className="font-mono text-[11px] font-bold text-amber-300">
+                    {(Number(settings.progressBarSpeed ?? 1)).toFixed(1)}×
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 lg:col-span-5">
+                <span className="block text-[11px] font-bold text-stone-300">
+                  Ritmo de preenchimento da barra
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {TV_PROGRESS_EASINGS.map((easeOpt) => {
+                    const active = (settings.progressBarEasing || 'linear') === easeOpt.id;
+                    return (
+                      <button
+                        key={easeOpt.id}
+                        type="button"
+                        onClick={() => onUpdateSettings({ progressBarEasing: easeOpt.id })}
+                        className={`rounded-xl border px-2 py-2 text-center transition ${
+                          active
+                            ? 'border-amber-400 bg-amber-400/20 text-amber-200 font-bold'
+                            : 'border-stone-800 bg-stone-900/80 text-stone-300 hover:border-stone-600'
+                        }`}
+                      >
+                        <span className="block text-[11px] font-extrabold">{easeOpt.label}</span>
+                        <span className="block text-[9px] text-stone-400">{easeOpt.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
