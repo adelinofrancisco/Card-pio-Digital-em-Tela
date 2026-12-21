@@ -9,8 +9,8 @@ export const RESTAURANT_INFO = {
   shortName: '4E&F, Lda',
   location: 'Lubango-Arimba em direção às Bombas de Combustível',
   hours: 'Aberto das 08h - 22h',
-  phoneDisplay: '+244 940 901 354',
-  whatsappNumber: '244940901354',
+  phoneDisplay: '+244 922 191 081 e 976 280 662',
+  whatsappNumber: '244922191081',
   socialHandle: '4E&F, Lda',
 };
 
