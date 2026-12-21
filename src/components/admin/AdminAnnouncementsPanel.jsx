@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Image as ImageIcon,
@@ -7,6 +7,7 @@ import {
   Pencil,
   Plus,
   Radio,
+  RotateCcw,
   Sparkles,
   Trash2,
   Tv,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { uploadLocalAnnouncementImage } from '../../lib/imageUpload';
+import { DEFAULT_FESTIVE_TEXT, normalizeFestiveText } from '../../lib/tvThemes';
 
 const TAG_SUGGESTIONS = ['Promoção', 'Novidade', 'Evento', 'Aviso', 'Horário'];
 
@@ -50,8 +52,45 @@ export default function AdminAnnouncementsPanel({
   const [formError, setFormError] = useState('');
   const fileInputRef = useRef(null);
 
+  const [editingNatal, setEditingNatal] = useState(false);
+  const [natalDraft, setNatalDraft] = useState(() =>
+    normalizeFestiveText(settings.festiveText)
+  );
+  const [natalError, setNatalError] = useState('');
+
+  useEffect(() => {
+    setNatalDraft(normalizeFestiveText(settings.festiveText));
+  }, [settings.festiveText]);
+
+  const currentFestiveText = normalizeFestiveText(settings.festiveText);
   const activeCustomAd =
     activeId !== 'natal' ? announcements.find((a) => a.id === activeId) || null : null;
+
+  const handleSaveNatalText = ({ activateNow = true } = {}) => {
+    const cleaned = normalizeFestiveText(natalDraft);
+    if (!cleaned.headline && !cleaned.subtitle && !cleaned.message) {
+      setNatalError('Escreva pelo menos um título ou mensagem para o anúncio de Natal.');
+      return;
+    }
+    setNatalError('');
+    onUpdateSettings({
+      festiveText: cleaned,
+      ...(activateNow ? { activeAnnouncementId: 'natal', showFestiveSlide: true } : {}),
+    });
+    onToast?.(
+      activateNow
+        ? 'Textos do anúncio de Natal guardados e exibidos nas TVs!'
+        : 'Textos do anúncio de Natal atualizados!'
+    );
+    setEditingNatal(false);
+  };
+
+  const handleResetNatalText = () => {
+    setNatalDraft({ ...DEFAULT_FESTIVE_TEXT });
+    setNatalError('');
+    onUpdateSettings({ festiveText: { ...DEFAULT_FESTIVE_TEXT } });
+    onToast?.('Texto original de Natal restaurado.');
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -478,10 +517,11 @@ export default function AdminAnnouncementsPanel({
                   )}
                 </div>
                 <h3 className="mt-1 truncate text-sm font-extrabold text-white">
-                  Cartão Boas Festas (Natal)
+                  {currentFestiveText.headline || 'Cartão Boas Festas'}
+                  {currentFestiveText.subtitle ? ` ${currentFestiveText.subtitle}` : ''}
                 </h3>
                 <p className="mt-0.5 line-clamp-2 text-xs text-stone-400">
-                  Cena natalícia animada com luzes, neve e mensagem de Boas Festas.
+                  {currentFestiveText.message || 'Cena natalícia animada com luzes e neve.'}
                 </p>
               </div>
             </div>
@@ -506,6 +546,17 @@ export default function AdminAnnouncementsPanel({
               >
                 <Tv className="h-3.5 w-3.5" />
                 <span>Mostrar Agora</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNatalError('');
+                  setEditingNatal((v) => !v);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-stone-700 bg-stone-900 px-3 py-1.5 text-xs font-bold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-300"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>{editingNatal ? 'Fechar Editor' : 'Editar Texto'}</span>
               </button>
             </div>
           </div>
@@ -602,6 +653,143 @@ export default function AdminAnnouncementsPanel({
             );
           })}
         </div>
+
+        {/* Editor Inline de Textos do Anúncio de Natal */}
+        {editingNatal && (
+          <div className="mt-4 rounded-2xl border border-red-500/35 bg-gradient-to-br from-[#261113] to-[#171212] p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-400" />
+                <span className="text-xs font-extrabold uppercase tracking-widest text-amber-300">
+                  Editar Textos do Anúncio de Natal
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetNatalText}
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs font-semibold text-stone-300 hover:border-amber-400/50 hover:text-amber-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Repor Original</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingNatal(false)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs font-semibold text-stone-300 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Fechar</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="natal-headline" className="mb-1 block text-xs font-bold text-stone-200">
+                  Título Principal
+                </label>
+                <input
+                  id="natal-headline"
+                  type="text"
+                  value={natalDraft.headline}
+                  onChange={(e) => {
+                    setNatalError('');
+                    setNatalDraft((prev) => ({ ...prev, headline: e.target.value }));
+                  }}
+                  placeholder="Feliz Natal"
+                  className="w-full rounded-xl border border-stone-700 bg-black/45 px-3.5 py-2 text-sm font-semibold text-white outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="natal-subtitle" className="mb-1 block text-xs font-bold text-stone-200">
+                  Subtítulo
+                </label>
+                <input
+                  id="natal-subtitle"
+                  type="text"
+                  value={natalDraft.subtitle}
+                  onChange={(e) => {
+                    setNatalError('');
+                    setNatalDraft((prev) => ({ ...prev, subtitle: e.target.value }));
+                  }}
+                  placeholder="& Boas Festas"
+                  className="w-full rounded-xl border border-stone-700 bg-black/45 px-3.5 py-2 text-sm font-semibold text-white outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="natal-message" className="mb-1 block text-xs font-bold text-stone-200">
+                  Mensagem / Convite
+                </label>
+                <textarea
+                  id="natal-message"
+                  rows={3}
+                  value={natalDraft.message}
+                  onChange={(e) => {
+                    setNatalError('');
+                    setNatalDraft((prev) => ({ ...prev, message: e.target.value }));
+                  }}
+                  placeholder="Mensagem exibida no ecrã de Natal..."
+                  className="w-full rounded-xl border border-stone-700 bg-black/45 px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="natal-signature" className="mb-1 block text-xs font-bold text-stone-200">
+                  Assinatura
+                </label>
+                <input
+                  id="natal-signature"
+                  type="text"
+                  value={natalDraft.signature}
+                  onChange={(e) =>
+                    setNatalDraft((prev) => ({ ...prev, signature: e.target.value }))
+                  }
+                  placeholder="Com carinho, 4E&F, Lda"
+                  className="w-full rounded-xl border border-stone-700 bg-black/45 px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="natal-hours" className="mb-1 block text-xs font-bold text-stone-200">
+                  Horário / Nota inferior
+                </label>
+                <input
+                  id="natal-hours"
+                  type="text"
+                  value={natalDraft.hours}
+                  onChange={(e) =>
+                    setNatalDraft((prev) => ({ ...prev, hours: e.target.value }))
+                  }
+                  placeholder="Esperamos por si todos os dias das 08h às 22h"
+                  className="w-full rounded-xl border border-stone-700 bg-black/45 px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            {natalError && <p className="mt-2.5 text-xs font-semibold text-red-300">{natalError}</p>}
+
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleSaveNatalText({ activateNow: true })}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-stone-950 shadow-md transition hover:bg-amber-300"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Guardar e Ativar nas TVs</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveNatalText({ activateNow: false })}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900 px-4 py-2 text-xs font-bold text-stone-200 hover:border-amber-400/50 hover:text-amber-300"
+              >
+                <span>Guardar Alterações</span>
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

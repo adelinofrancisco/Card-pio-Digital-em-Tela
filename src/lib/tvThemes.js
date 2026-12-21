@@ -702,6 +702,33 @@ export function normalizeAnnouncements(list) {
   return result;
 }
 
+export const DEFAULT_FESTIVE_TEXT = {
+  headline: 'Feliz Natal',
+  subtitle: '& Boas Festas',
+  message:
+    'A nossa mesa está posta com os melhores sabores para celebrar consigo. Venha partilhar a alegria, o aconchego e um brinde a um Próspero Ano Novo!',
+  signature: 'Com carinho, 4E&F, Lda',
+  hours: 'Esperamos por si todos os dias das 08h às 22h',
+};
+
+export function normalizeFestiveText(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_FESTIVE_TEXT };
+  }
+  const cleanField = (key, maxLen) =>
+    typeof raw[key] === 'string'
+      ? raw[key].trim().slice(0, maxLen)
+      : DEFAULT_FESTIVE_TEXT[key];
+
+  return {
+    headline: cleanField('headline', 80),
+    subtitle: cleanField('subtitle', 80),
+    message: cleanField('message', 380),
+    signature: cleanField('signature', 90),
+    hours: cleanField('hours', 110),
+  };
+}
+
 export const DEFAULT_TV_SETTINGS = {
   layout: 'grid', // 'grid' | 'vitrine' | 'cinema'
   themeId: 'esmeralda',
@@ -719,6 +746,7 @@ export const DEFAULT_TV_SETTINGS = {
   showFestiveSlide: true,
   activeAnnouncementId: 'natal',
   announcements: [],
+  festiveText: { ...DEFAULT_FESTIVE_TEXT },
 };
 
 export function normalizeTvSettings(raw, fallback = DEFAULT_TV_SETTINGS) {
@@ -776,6 +804,7 @@ export function normalizeTvSettings(raw, fallback = DEFAULT_TV_SETTINGS) {
     showFestiveSlide: raw?.showFestiveSlide !== false,
     activeAnnouncementId: hasMatchingAd ? rawActiveId : 'natal',
     announcements: safeAnnouncements,
+    festiveText: normalizeFestiveText(raw?.festiveText ?? fallback.festiveText),
     customColors: normalizeCustomColors(raw?.customColors || fallback.customColors),
   };
 }

@@ -1,4 +1,18 @@
+import { normalizeFestiveText } from '../../lib/tvThemes';
 import SlideProgressBar from './SlideProgressBar';
+
+function renderHighlightedPhrase(text, phrase, className) {
+  if (!text) return null;
+  if (!phrase || !text.includes(phrase)) return text;
+  const idx = text.indexOf(phrase);
+  return (
+    <>
+      {text.slice(0, idx)}
+      <span className={className}>{phrase}</span>
+      {text.slice(idx + phrase.length)}
+    </>
+  );
+}
 
 const SNOWFLAKES = [
   { left: '4%', size: 5, dur: '10.5s', delay: '-2s', drift: '20px', opacity: 0.48 },
@@ -216,10 +230,14 @@ export default function CarouselFestiveSlide({
   isPlaying = true,
   timerKey,
   progressBarConfig = {},
+  festiveText = null,
 }) {
+  const text = normalizeFestiveText(festiveText);
+  const ariaLabel = `${text.headline || 'Mensagem de Natal'} ${text.subtitle || ''}`.trim();
+
   return (
     <section
-      aria-label="Mensagem de Natal e Boas Festas"
+      aria-label={ariaLabel}
       className="animate-festive-in relative flex h-full min-h-0 w-full flex-col justify-between overflow-hidden bg-[#1D0406]"
     >
       {/* Fotografia natalícia em tela cheia + halo quente à esquerda */}
@@ -308,60 +326,80 @@ export default function CarouselFestiveSlide({
       >
         <div className="tv-festive-box max-w-3xl">
           {/* Título principal gigante com entrada desproporcional letra a letra */}
-          <h2 className="tv-festive-h2 animate-festive-headline-glow font-script text-[4.5rem] font-bold leading-[0.92] text-[#FFFDF7] sm:text-[6.25rem]">
-            <KineticGlyphLine
-              text="Feliz Natal"
-              presets={HEADLINE_GLYPH_PRESETS}
-              isPlaying={isPlaying}
-            />
-          </h2>
+          {text.headline && (
+            <h2 className="tv-festive-h2 animate-festive-headline-glow font-script text-[4.5rem] font-bold leading-[0.92] text-[#FFFDF7] sm:text-[6.25rem]">
+              <KineticGlyphLine
+                text={text.headline}
+                presets={HEADLINE_GLYPH_PRESETS}
+                isPlaying={isPlaying}
+              />
+            </h2>
+          )}
 
           {/* Subtítulo em dourado luminoso com entrada desproporcional */}
-          <p className="tv-festive-sub mt-2 font-serif-display text-4xl font-bold uppercase tracking-[0.1em] text-[#FFD66B] drop-shadow-[0_4px_18px_rgba(0,0,0,0.88)] sm:mt-3 sm:text-5xl">
-            <KineticGlyphLine
-              text="& Boas Festas"
-              presets={SUB_GLYPH_PRESETS}
-              isPlaying={isPlaying}
-            />
-          </p>
+          {text.subtitle && (
+            <p className="tv-festive-sub mt-2 font-serif-display text-4xl font-bold uppercase tracking-[0.1em] text-[#FFD66B] drop-shadow-[0_4px_18px_rgba(0,0,0,0.88)] sm:mt-3 sm:text-5xl">
+              <KineticGlyphLine
+                text={text.subtitle}
+                presets={SUB_GLYPH_PRESETS}
+                isPlaying={isPlaying}
+              />
+            </p>
+          )}
 
           {/* Filete dourado luminoso único a separar o título da mensagem */}
-          <div
-            className="tv-festive-divider animate-reveal-up mt-4 h-[2px] w-4/5 max-w-lg rounded-full bg-gradient-to-r from-[#FFD166] via-[#FFE9A6]/75 to-transparent"
-            style={{
-              animationDelay: '680ms',
-              animationPlayState: isPlaying ? 'running' : 'paused',
-            }}
-          />
+          {(text.headline || text.subtitle) && text.message && (
+            <div
+              className="tv-festive-divider animate-reveal-up mt-4 h-[2px] w-4/5 max-w-lg rounded-full bg-gradient-to-r from-[#FFD166] via-[#FFE9A6]/75 to-transparent"
+              style={{
+                animationDelay: '680ms',
+                animationPlayState: isPlaying ? 'running' : 'paused',
+              }}
+            />
+          )}
 
           {/* Convite caloroso de restaurante */}
-          <p
-            className="tv-festive-body animate-reveal-up mt-6 max-w-2xl font-sans text-xl font-medium leading-relaxed text-[#FFF5E8] drop-shadow-[0_3px_16px_rgba(0,0,0,0.9)] sm:mt-7 sm:text-2xl"
-            style={{
-              animationDelay: '780ms',
-              animationPlayState: isPlaying ? 'running' : 'paused',
-            }}
-          >
-            A nossa mesa está posta com os melhores sabores para celebrar consigo. Venha partilhar a alegria, o aconchego e um brinde a um{' '}
-            <span className="font-bold text-[#FFE29A]">Próspero Ano Novo!</span>
-          </p>
+          {text.message && (
+            <p
+              className="tv-festive-body animate-reveal-up mt-6 max-w-2xl whitespace-pre-line font-sans text-xl font-medium leading-relaxed text-[#FFF5E8] drop-shadow-[0_3px_16px_rgba(0,0,0,0.9)] sm:mt-7 sm:text-2xl"
+              style={{
+                animationDelay: '780ms',
+                animationPlayState: isPlaying ? 'running' : 'paused',
+              }}
+            >
+              {renderHighlightedPhrase(
+                text.message,
+                'Próspero Ano Novo!',
+                'font-bold text-[#FFE29A]'
+              )}
+            </p>
+          )}
 
           {/* Assinatura do restaurante ampla e legível */}
-          <div
-            className="tv-festive-sign-wrap animate-reveal-up mt-7 pt-2 sm:mt-8"
-            style={{
-              animationDelay: '920ms',
-              animationPlayState: isPlaying ? 'running' : 'paused',
-            }}
-          >
-            <p className="tv-festive-sign font-serif-display text-2xl font-semibold italic text-[#FFE399] drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-4xl">
-              Com carinho, 4E&amp;F, Lda
-            </p>
-            <p className="tv-festive-hours mt-1.5 text-base font-semibold tracking-wider text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-lg">
-              Esperamos por si todos os dias das{' '}
-              <span className="font-bold text-[#FFD66B]">08h às 22h</span>
-            </p>
-          </div>
+          {(text.signature || text.hours) && (
+            <div
+              className="tv-festive-sign-wrap animate-reveal-up mt-7 pt-2 sm:mt-8"
+              style={{
+                animationDelay: '920ms',
+                animationPlayState: isPlaying ? 'running' : 'paused',
+              }}
+            >
+              {text.signature && (
+                <p className="tv-festive-sign font-serif-display text-2xl font-semibold italic text-[#FFE399] drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-4xl">
+                  {text.signature}
+                </p>
+              )}
+              {text.hours && (
+                <p className="tv-festive-hours mt-1.5 text-base font-semibold tracking-wider text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-lg">
+                  {renderHighlightedPhrase(
+                    text.hours,
+                    '08h às 22h',
+                    'font-bold text-[#FFD66B]'
+                  )}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

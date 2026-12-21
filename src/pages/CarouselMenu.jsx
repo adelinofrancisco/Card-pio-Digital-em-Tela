@@ -437,7 +437,7 @@ export default function CarouselMenu() {
       (settings.announcements || []).find((a) => a.id === settings.activeAnnouncementId) || null
     );
   }, [settings.activeAnnouncementId, settings.announcements]);
-  const timerKey = `${settings.layout}-${slideIndex}-${activeItemIndex}-${cinemaFlatIndex}-${gridSlideIndex}-${manualTick}-${settings.intervalSeconds}-${gridPageSeconds}-${settings.progressBarSpeed ?? 1}-${settings.progressBarEasing || 'linear'}-${settings.activeAnnouncementId || 'natal'}`;
+  const timerKey = `${settings.layout}-${slideIndex}-${activeItemIndex}-${cinemaFlatIndex}-${gridSlideIndex}-${manualTick}-${settings.intervalSeconds}-${gridPageSeconds}-${settings.progressBarSpeed ?? 1}-${settings.progressBarEasing || 'linear'}-${settings.activeAnnouncementId || 'natal'}-${settings.festiveText?.headline || ''}-${settings.festiveText?.message?.length || 0}`;
 
   return (
     <div
@@ -496,6 +496,7 @@ export default function CarouselMenu() {
               isPlaying={isPlaying}
               timerKey={timerKey}
               progressBarConfig={progressBarConfig}
+              festiveText={settings.festiveText}
             />
           )
         ) : settings.layout === 'cinema' ? (

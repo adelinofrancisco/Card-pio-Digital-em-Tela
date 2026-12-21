@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabaseClient';
-import { normalizeAnnouncements, normalizeCustomColors } from './tvThemes';
+import { normalizeAnnouncements, normalizeCustomColors, normalizeFestiveText } from './tvThemes';
 import { YOUTUBE_MUSIC_STORAGE_KEY } from './youtubeMusic';
 
 function getSyncRoomSuffix() {
@@ -69,6 +69,7 @@ export function pickSyncSettings(settings) {
         ? settings.activeAnnouncementId.trim()
         : 'natal',
     announcements: normalizeAnnouncements(settings.announcements),
+    festiveText: normalizeFestiveText(settings.festiveText),
   };
 }
 
