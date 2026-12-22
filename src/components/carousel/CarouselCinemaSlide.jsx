@@ -138,7 +138,7 @@ export default function CarouselCinemaSlide({
                 onClick={() => onSelectFlatIndex(nextIndex)}
                 title={`A seguir: ${nextItem.nome}`}
                 aria-label={`Ver próximo prato: ${nextItem.nome}`}
-                className="absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(18vw,28vh)] -translate-y-[70%] opacity-60 blur-[1.5px] transition duration-500 hover:opacity-95 hover:blur-0 sm:block"
+                className="absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(21vw,33vh)] -translate-y-[66%] opacity-60 blur-[1.5px] transition duration-500 hover:opacity-95 hover:blur-0 sm:block"
               >
                 <div
                   key={`next-${nextItem.id}-${safeIndex}`}
@@ -156,7 +156,7 @@ export default function CarouselCinemaSlide({
             ) : (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(18vw,28vh)] -translate-y-[70%] opacity-60 blur-[1.5px] sm:block"
+                className="pointer-events-none absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(21vw,33vh)] -translate-y-[66%] opacity-60 blur-[1.5px] sm:block"
               >
                 <div
                   key={`next-${nextItem.id}-${safeIndex}`}
@@ -183,7 +183,7 @@ export default function CarouselCinemaSlide({
               {/* Sombra suave sob o prato */}
               <div className="absolute inset-x-[12%] -bottom-4 h-8 rounded-[50%] bg-black/30 blur-lg" />
 
-              <div className="tv-cinema-plate-ring relative aspect-square w-[min(74vw,40vh)] overflow-hidden rounded-full border-[10px] border-white bg-white shadow-[0_28px_56px_-18px_rgba(0,0,0,0.5)]">
+              <div className="tv-cinema-plate-ring relative aspect-square w-[min(82vw,50vh)] overflow-hidden rounded-full border-[10px] border-white bg-white shadow-[0_28px_56px_-18px_rgba(0,0,0,0.5)]">
                 <DishPhoto
                   src={activeItem.imagem_url}
                   alt={activeItem.nome}

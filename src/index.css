@@ -1091,19 +1091,19 @@
 
   .tv-cinema-text-col {
     order: 1;
-    grid-column: span 6 / span 6;
+    grid-column: span 5 / span 5;
     padding-left: clamp(16px, 3vw, 92px);
-    padding-right: clamp(8px, 1.5vw, 44px);
+    padding-right: clamp(6px, 1vw, 32px);
   }
 
   .tv-cinema-plate-col {
     order: 2;
-    grid-column: span 6 / span 6;
+    grid-column: span 7 / span 7;
   }
 
   .tv-cinema-plate-ring {
-    width: calc(min(40vw, 58vh) * var(--tv-photo-scale, 1));
-    border-width: clamp(6px, 0.78vw, 28px);
+    width: calc(min(48vw, 76vh) * var(--tv-photo-scale, 1));
+    border-width: clamp(7px, 0.85vw, 28px);
   }
 
   .tv-cinema-title {
