@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Loader2, Lock, Mail, Sparkles } from 'lucide-react';
+import { ArrowLeft, KeyRound, Loader2, Mail, Sparkles } from 'lucide-react';
 import { authService, isSupabaseConfigured } from '../lib/supabaseClient';
 import { RESTAURANT_INFO } from '../lib/formatters';
 
@@ -53,17 +53,18 @@ export default function Login() {
 
         <div className="overflow-hidden rounded-3xl border border-amber-500/25 bg-[#200c0b]/95 p-7 shadow-2xl sm:p-8">
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/35 bg-gradient-to-br from-[#E5383B]/20 to-[#F59E0B]/20 text-amber-300">
-              <Lock className="h-6 w-6" />
+            <div className="mx-auto inline-flex items-center justify-center rounded-2xl border border-amber-300/35 bg-[#fbf7f2] px-5 py-2.5 shadow-lg">
+              <img
+                src="/images/logo-4ef.png"
+                alt={`${RESTAURANT_INFO.name} — Comércio e Prestação de Serviços`}
+                className="h-14 w-auto object-contain sm:h-16"
+              />
             </div>
 
-            <h1 className="mt-4 font-script text-4xl font-bold text-stone-50">
-              {RESTAURANT_INFO.shortName}
+            <h1 className="sr-only">
+              {RESTAURANT_INFO.shortName} — Painel Administrativo
             </h1>
-            <p className="mt-1 text-sm font-semibold text-amber-400">
-              Painel Administrativo
-            </p>
-            <p className="mt-1 text-xs text-stone-400">
+            <p className="mt-3 text-xs text-stone-400">
               Acesso reservado à gerência do restaurante
             </p>
           </div>
