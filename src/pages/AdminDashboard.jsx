@@ -63,7 +63,7 @@ function loadInitialAdminScene() {
     const raw = window.sessionStorage.getItem(TV_SCENE_STORAGE_KEY);
     if (raw) {
       const clean = pickSyncScene(JSON.parse(raw));
-      if (clean) return clean;
+      if (clean) return { ...clean, isPlaying: true };
     }
   } catch {
     // Ignora erro de sessionStorage

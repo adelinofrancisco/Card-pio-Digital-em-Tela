@@ -355,11 +355,18 @@ export default function AdminAnnouncementsPanel({
                       : 'Clique aqui ou arraste uma foto do dispositivo'}
                   </span>
                   <span className="text-[11px] text-stone-400">
-                    JPG, PNG ou WebP · Pode usar uma foto de prato, evento ou cartaz
+                    Pode usar uma foto de prato, evento ou cartaz promocional
                   </span>
                 </button>
               )}
             </div>
+
+            <p className="text-[11px] leading-relaxed text-stone-400">
+              <span className="font-semibold text-stone-300">Resolução recomendada:</span>{' '}
+              1200 × 675 px (16:9 cartaz inteiro) ou 1200 × 900 px / 1000 × 1000 px (com texto ao lado).{' '}
+              <span className="font-semibold text-stone-300">Formatos aceites:</span>{' '}
+              JPG, PNG, WebP, HEIC, AVIF, GIF ou BMP (máx. 15 MB).
+            </p>
 
             {photoStatus && (
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">

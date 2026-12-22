@@ -188,12 +188,23 @@ export default function AdminTvSettingsPanel({
                   {peerCount} {peerCount === 1 ? 'ecrã TV ligado' : 'ecrãs TV ligados'}
                 </span>
               )}
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                  scene.isPlaying
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-red-500/45 bg-red-500/15 text-red-200 animate-pulse'
+                }`}
+              >
+                <span>{scene.isPlaying ? 'Slides em Movimento' : 'TVs Pausadas'}</span>
+              </span>
             </div>
             <h2 className="mt-2.5 text-base font-extrabold text-stone-50">
               Comando Remoto das Telas TV
             </h2>
             <p className="text-xs text-stone-400">
-              Todas as alterações abaixo são aplicadas de imediato em todas as televisões abertas.
+              {scene.isPlaying
+                ? 'Todas as alterações abaixo são aplicadas de imediato em todas as televisões abertas.'
+                : 'A rotação está pausada neste momento. Clique em "Retomar TVs" para os itens voltarem a rodar.'}
             </p>
           </div>
 
@@ -212,12 +223,12 @@ export default function AdminTvSettingsPanel({
               onClick={onTogglePlay}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 scene.isPlaying
-                  ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                  ? 'border border-stone-700 bg-stone-900/80 text-stone-200 hover:border-amber-400/50 hover:text-amber-300'
                   : 'bg-amber-400 text-stone-950 shadow-md hover:bg-amber-300'
               }`}
             >
-              {scene.isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              <span>{scene.isPlaying ? 'Em Reprodução' : 'Retomar TVs'}</span>
+              {scene.isPlaying ? <Pause className="h-4 w-4 text-amber-400" /> : <Play className="h-4 w-4" />}
+              <span>{scene.isPlaying ? 'Pausar TVs' : 'Retomar TVs'}</span>
             </button>
 
             <button

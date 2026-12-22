@@ -410,12 +410,19 @@ export default function AdminItemModal({
                     <span>
                       {uploadingImage
                         ? 'A otimizar imagem para ecrãs e telemóveis...'
-                        : 'Arraste uma imagem ou clique em "Carregar do dispositivo" (JPG, PNG, WebP).'}
+                        : 'Arraste uma foto ou clique em "Carregar do dispositivo".'}
                     </span>
                     {!isInlineUploadedPhoto && photoStatus && (
                       <span className="font-semibold text-emerald-400">{photoStatus}</span>
                     )}
                   </div>
+
+                  <p className="text-[11px] leading-relaxed text-stone-400">
+                    <span className="font-semibold text-stone-300">Resolução recomendada:</span>{' '}
+                    900 × 900 px (1:1) ou 900 × 675 px (4:3) · PNG sem fundo ideal para o Modo Cinema.{' '}
+                    <span className="font-semibold text-stone-300">Formatos aceites:</span>{' '}
+                    JPG, PNG, WebP, HEIC, AVIF, GIF ou BMP (máx. 15 MB).
+                  </p>
                 </div>
               </div>
             </div>

@@ -33,7 +33,7 @@ function loadInitialScene() {
     const raw = window.sessionStorage.getItem(TV_SCENE_STORAGE_KEY);
     if (raw) {
       const clean = pickSyncScene(JSON.parse(raw));
-      if (clean) return clean;
+      if (clean) return { ...clean, isPlaying: true };
     }
   } catch {
     // Ignora erro de sessionStorage
@@ -346,14 +346,9 @@ export default function CarouselMenu() {
   const gridPageSeconds = Math.max(2, Number(settings.gridIntervalSeconds) || 6);
   const festiveDurationSeconds = Math.max(3, Number(settings.gridIntervalSeconds) || 8);
 
-  // Temporizador automático conduzido apenas pela tela líder
+  // Temporizador automático conduzido pela tela líder, com watchdog de segurança para seguidores
   useEffect(() => {
-    if (
-      !isPlaying ||
-      loading ||
-      error ||
-      (!isFixedScreen && !leaderState.isLeader)
-    ) {
+    if (!isPlaying || loading || error) {
       return undefined;
     }
 
@@ -365,11 +360,15 @@ export default function CarouselMenu() {
           : slides.length;
     if (totalCount === 0) return undefined;
 
-    const delayMs = isFestiveActive
+    const baseDelayMs = isFestiveActive
       ? festiveDurationSeconds * 1000
       : settings.layout === 'grid'
         ? gridPageSeconds * 1000
         : settings.intervalSeconds * 1000;
+
+    // Se outra aba for líder, mantém um fallback caso a aba líder adormeça ou fique presa
+    const delayMs =
+      isFixedScreen || leaderState.isLeader ? baseDelayMs : baseDelayMs + 1800;
 
     const timeout = setTimeout(() => {
       goNextItem();

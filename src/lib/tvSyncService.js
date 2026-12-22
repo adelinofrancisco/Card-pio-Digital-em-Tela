@@ -219,6 +219,7 @@ let dbWriteTimer = null;
 let pendingDbPayload = {};
 let localEditing = false;
 let unloadBound = false;
+let visibilityBound = false;
 let debugTelemetry = {
   screenId: SCREEN_ID,
   room: SYNC_ROOM_SUFFIX || 'default',
@@ -265,8 +266,13 @@ function notifyLeaderState(next) {
   });
 }
 
+function isPageHidden() {
+  return typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false;
+}
+
 function recomputeLeaderState() {
   const selfEligible = hasActiveLeaderEligibility();
+  const selfHidden = isPageHidden();
   const byScreenId = new Map();
 
   if (selfEligible) {
@@ -274,6 +280,7 @@ function recomputeLeaderState() {
       screenId: SCREEN_ID,
       joinedAt: SCREEN_JOINED_AT,
       editing: localEditing,
+      hidden: selfHidden,
       eligibleLeader: true,
     });
   }
@@ -291,6 +298,7 @@ function recomputeLeaderState() {
             screenId: String(entry.screenId),
             joinedAt: entryJoinedAt,
             editing: Boolean(entry.editing),
+            hidden: Boolean(entry.hidden),
             eligibleLeader: true,
           });
         } else if (entry.editing) {
@@ -312,12 +320,15 @@ function recomputeLeaderState() {
         screenId: peerId,
         joinedAt: Number(info.joinedAt) || 0,
         editing: Boolean(info.editing),
+        hidden: Boolean(info.hidden),
         eligibleLeader: true,
       });
     }
   }
 
   const candidates = Array.from(byScreenId.values()).sort((a, b) => {
+    // Ecrãs visíveis em primeiro plano têm prioridade como líder sobre abas em segundo plano
+    if (Boolean(a.hidden) !== Boolean(b.hidden)) return a.hidden ? 1 : -1;
     if (a.joinedAt !== b.joinedAt) return a.joinedAt - b.joinedAt;
     return String(a.screenId).localeCompare(String(b.screenId));
   });
@@ -337,6 +348,7 @@ function recomputeLeaderState() {
 
 function syncPresenceTrack() {
   const eligible = hasActiveLeaderEligibility();
+  const hidden = isPageHidden();
   if (supabaseBroadcastChannel && supabaseBroadcastJoined) {
     try {
       if (eligible) {
@@ -344,6 +356,7 @@ function syncPresenceTrack() {
           screenId: SCREEN_ID,
           joinedAt: SCREEN_JOINED_AT,
           editing: localEditing,
+          hidden,
           eligibleLeader: true,
         });
       } else {
@@ -362,6 +375,7 @@ function syncPresenceTrack() {
           screenId: SCREEN_ID,
           joinedAt: SCREEN_JOINED_AT,
           editing: localEditing,
+          hidden,
           eligibleLeader: eligible,
         },
       });
@@ -455,6 +469,10 @@ function flushDbUpsert() {
 function queueDbPersist(patch) {
   if (dbTableState === 'missing' || dbTableState === 'disabled' || !supabase) return;
   const filtered = { ...patch };
+  // Nunca persiste estado pausado na base de dados para as TVs arrancarem sempre em movimento
+  if (filtered.scene && typeof filtered.scene === 'object') {
+    filtered.scene = { ...filtered.scene, isPlaying: true };
+  }
   if (!dbSupportsScene) {
     delete filtered.scene;
     delete filtered.scene_updated_at;
@@ -485,7 +503,9 @@ function applyIncomingPayload(payload) {
     });
   }
 
-  const incomingScene = pickSyncScene(payload.scene);
+  const rawIncomingScene = pickSyncScene(payload.scene);
+  const incomingScene =
+    rawIncomingScene && payload.isSnapshot ? { ...rawIncomingScene, isPlaying: true } : rawIncomingScene;
   const incomingSceneAt = Number(payload.sceneUpdatedAt) || 0;
   if (incomingScene && incomingSceneAt > sceneTimestamp) {
     sceneTimestamp = incomingSceneAt;
@@ -523,6 +543,7 @@ function sendCurrentSnapshotToPeers() {
 
     emitBroadcastTransport('tv_sync', {
       senderId: SCREEN_ID,
+      isSnapshot: true,
       settings: cleanSettings,
       settingsUpdatedAt: cleanSettings ? settingsTimestamp : 0,
       scene: cleanScene,
@@ -562,6 +583,11 @@ function ensureTransportsStarted() {
     window.addEventListener('beforeunload', handleUnload);
   }
 
+  if (!visibilityBound && typeof document !== 'undefined') {
+    visibilityBound = true;
+    document.addEventListener('visibilitychange', syncPresenceTrack);
+  }
+
   if (!broadcastChannel && typeof BroadcastChannel !== 'undefined') {
     try {
       broadcastChannel = new BroadcastChannel(LOCAL_BROADCAST_NAME);
@@ -588,6 +614,7 @@ function ensureTransportsStarted() {
           localPeers.set(msg.payload.screenId, {
             joinedAt: Number(msg.payload.joinedAt) || 0,
             editing: Boolean(msg.payload.editing),
+            hidden: Boolean(msg.payload.hidden),
             eligibleLeader: msg.payload.eligibleLeader !== false,
             seenAt: Date.now(),
           });
@@ -703,6 +730,7 @@ function ensureTransportsStarted() {
           if (data) {
             applyIncomingPayload({
               senderId: data.updated_by || 'db-seed',
+              isSnapshot: true,
               settings: data.settings,
               settingsUpdatedAt: Number(data.settings_updated_at) || 0,
               scene: data.scene,

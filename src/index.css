@@ -690,6 +690,26 @@
   scrollbar-width: none;
 }
 
+/* Palco flutuante do Modo Cinema (base / retrato) */
+.tv-cinema-float-stage {
+  --cinema-w: min(84vw, 440px);
+  --cinema-h: clamp(210px, 34vh, 380px);
+  width: var(--cinema-w);
+  height: var(--cinema-h);
+}
+
+.tv-cinema-next-stage {
+  --cinema-w: 112px;
+  --cinema-h: 112px;
+  width: var(--cinema-w);
+  height: var(--cinema-h);
+}
+
+.tv-cinema-float-media {
+  max-width: var(--cinema-w, 100%);
+  max-height: var(--cinema-h, 100%);
+}
+
 /* Responsividade fluida proporcional para TVs de qualquer tamanho (HD, Android/Smart TV DPI escalado, Full HD, QHD, 4K 82"+) */
 @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
   .tv-stage-screen {
@@ -1104,6 +1124,20 @@
   .tv-cinema-plate-ring {
     width: calc(min(48vw, 76vh) * var(--tv-photo-scale, 1));
     border-width: clamp(7px, 0.85vw, 28px);
+  }
+
+  .tv-cinema-float-stage {
+    --cinema-w: calc(min(48vw, 74vh) * var(--tv-photo-scale, 1));
+    --cinema-h: calc(min(46vw, 72vh) * var(--tv-photo-scale, 1));
+    width: var(--cinema-w);
+    height: var(--cinema-h);
+  }
+
+  .tv-cinema-next-stage {
+    --cinema-w: min(19vw, 31vh);
+    --cinema-h: min(19vw, 31vh);
+    width: var(--cinema-w);
+    height: var(--cinema-h);
   }
 
   .tv-cinema-title {
