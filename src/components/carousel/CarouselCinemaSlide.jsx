@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Flame } from 'lucide-react';
-import { splitKwanzaParts } from '../../lib/formatters';
+import { RESTAURANT_INFO, splitKwanzaParts } from '../../lib/formatters';
 import { getCinemaPalette } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
@@ -42,6 +42,17 @@ export default function CarouselCinemaSlide({
       aria-label="Menu em Modo Cinema"
       className="relative flex h-full min-h-0 w-full flex-col overflow-hidden"
     >
+      {/* Logotipo oficial no canto superior esquerdo (mesmo cartão do menu QR /lista) */}
+      <div className="tv-cinema-logo-pos relative z-20 flex items-center justify-start px-4 pt-3">
+        <div className="tv-cinema-logo-badge inline-flex items-center justify-center rounded-xl border border-amber-300/40 bg-[#fbf7f2] px-3 py-1.5 shadow-[0_10px_24px_-6px_rgba(0,0,0,0.42)]">
+          <img
+            src="/images/logo-4ef.png"
+            alt={`${RESTAURANT_INFO.name} — Comércio e Prestação de Serviços`}
+            className="tv-cinema-logo-img h-9 w-auto object-contain sm:h-11"
+          />
+        </div>
+      </div>
+
       {/* Selo inclinado no canto superior direito com entrada elástica */}
       <div className="tv-cinema-sticker-pos pointer-events-none absolute right-5 top-3 z-20 rotate-[8deg] sm:right-10 sm:top-5">
         <div
@@ -88,7 +99,7 @@ export default function CarouselCinemaSlide({
           className="tv-cinema-text-col relative z-10 order-2 flex flex-col justify-center px-3 sm:px-6"
         >
           <h2
-            className={`tv-cinema-title animate-reveal-up line-clamp-3 font-sans text-4xl font-black leading-[1.03] tracking-tight sm:text-6xl ${
+            className={`tv-cinema-title animate-reveal-up line-clamp-3 font-sans text-2xl font-black leading-[1.06] tracking-tight sm:text-4xl ${
               isLight ? 'text-[#1E1410]' : 'text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.22)]'
             }`}
             style={{ animationDelay: '0ms' }}
@@ -98,7 +109,7 @@ export default function CarouselCinemaSlide({
 
           {activeItem.descricao && (
             <p
-              className={`tv-cinema-desc animate-reveal-up mt-4 line-clamp-3 max-w-xl text-base font-medium leading-snug sm:text-xl ${
+              className={`tv-cinema-desc animate-reveal-up mt-3 line-clamp-3 max-w-xl text-sm font-medium leading-snug sm:text-base ${
                 isLight ? 'text-[#3F2A22]' : 'text-white/95'
               }`}
               style={{ animationDelay: '175ms' }}
@@ -107,20 +118,20 @@ export default function CarouselCinemaSlide({
             </p>
           )}
 
-          <div className="tv-cinema-pill-wrap animate-price-pop mt-6 sm:mt-8" style={{ animationDelay: '260ms' }}>
+          <div className="tv-cinema-pill-wrap animate-price-pop mt-5 sm:mt-6" style={{ animationDelay: '260ms' }}>
             <div
-              className="tv-cinema-pill inline-flex items-start whitespace-nowrap rounded-2xl border-4 px-5 py-2.5 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.45)] sm:px-7 sm:py-3"
+              className="tv-cinema-pill inline-flex items-start whitespace-nowrap rounded-2xl border-4 px-5 py-2.5 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.45)] sm:px-6 sm:py-3"
               style={{
                 backgroundColor: palette.pill,
                 color: palette.pillText,
                 borderColor: isLight ? 'rgba(30,20,16,0.2)' : '#FFFFFF',
               }}
             >
-              <span className="tv-cinema-price-int text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl">
+              <span className="tv-cinema-price-int text-4xl font-black leading-none tracking-tight tabular-nums sm:text-5xl">
                 {price.integer}
               </span>
               <span className="ml-1.5 lg:ml-[clamp(6px,0.55vw,18px)] flex flex-col pt-1 leading-none">
-                <span className="tv-cinema-price-dec text-lg font-black sm:text-2xl">{price.decimal}</span>
+                <span className="tv-cinema-price-dec text-base font-black sm:text-xl">{price.decimal}</span>
                 <span className="tv-cinema-price-cur mt-1 text-xs font-extrabold tracking-widest sm:text-sm">
                   {price.currency}
                 </span>

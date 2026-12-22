@@ -1089,9 +1089,26 @@
     font-size: clamp(10px, min(1.25vw, 2.2vh), 42px);
   }
 
+  .tv-cinema-logo-pos {
+    position: absolute;
+    top: clamp(12px, 2.5vh, 52px);
+    left: clamp(16px, 3vw, 92px);
+    padding: 0;
+  }
+
+  .tv-cinema-logo-badge {
+    border-radius: clamp(10px, 1.15vw, 32px);
+    padding: clamp(5px, 0.9vh, 20px) clamp(10px, 1.25vw, 36px);
+  }
+
+  .tv-cinema-logo-img {
+    height: clamp(34px, min(4vw, 6.6vh), 132px);
+  }
+
   .tv-cinema-text-col {
     order: 1;
     grid-column: span 5 / span 5;
+    padding-top: clamp(56px, 10.5vh, 185px);
     padding-left: clamp(16px, 3vw, 92px);
     padding-right: clamp(6px, 1vw, 32px);
   }
@@ -1107,18 +1124,18 @@
   }
 
   .tv-cinema-title {
-    font-size: calc(clamp(28px, min(4.35vw, 7.6vh), 164px) * var(--tv-title-scale, 1));
-    line-height: 1.03;
+    font-size: calc(clamp(22px, min(3.4vw, 6.1vh), 128px) * var(--tv-title-scale, 1));
+    line-height: 1.06;
   }
 
   .tv-cinema-desc {
     max-width: min(44vw, 44ch);
-    margin-top: clamp(8px, 1.9vh, 42px);
-    font-size: calc(clamp(12px, min(1.48vw, 2.65vh), 54px) * var(--tv-body-scale, 1));
+    margin-top: clamp(6px, 1.35vh, 32px);
+    font-size: calc(clamp(11px, min(1.26vw, 2.2vh), 46px) * var(--tv-body-scale, 1));
   }
 
   .tv-cinema-pill-wrap {
-    margin-top: clamp(12px, 3vh, 66px);
+    margin-top: clamp(10px, 2.3vh, 52px);
   }
 
   .tv-cinema-pill {
@@ -1127,9 +1144,9 @@
     padding: clamp(7px, 1.3vh, 36px) clamp(14px, 1.95vw, 64px);
   }
 
-  .tv-cinema-price-int { font-size: calc(clamp(30px, min(4.4vw, 7.8vh), 166px) * var(--tv-price-scale, 1)); }
-  .tv-cinema-price-dec { font-size: calc(clamp(12px, min(1.6vw, 2.85vh), 58px) * var(--tv-price-scale, 1)); }
-  .tv-cinema-price-cur { font-size: calc(clamp(9px, min(0.98vw, 1.75vh), 34px) * var(--tv-price-scale, 1)); }
+  .tv-cinema-price-int { font-size: calc(clamp(26px, min(3.85vw, 6.8vh), 146px) * var(--tv-price-scale, 1)); }
+  .tv-cinema-price-dec { font-size: calc(clamp(11px, min(1.4vw, 2.5vh), 50px) * var(--tv-price-scale, 1)); }
+  .tv-cinema-price-cur { font-size: calc(clamp(8.5px, min(0.9vw, 1.6vh), 30px) * var(--tv-price-scale, 1)); }
 
   .tv-cinema-next-ring {
     border-width: clamp(3px, 0.38vw, 14px);
