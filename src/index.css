@@ -1097,12 +1097,15 @@
   }
 
   .tv-cinema-logo-badge {
+    width: clamp(200px, min(22.5vw, 40vh), 680px);
+    height: clamp(54px, min(6.1vw, 10.8vh), 184px);
     border-radius: clamp(10px, 1.15vw, 32px);
-    padding: clamp(5px, 0.9vh, 20px) clamp(10px, 1.25vw, 36px);
+    padding: clamp(7px, 1.25vh, 28px) clamp(18px, 2.6vw, 76px);
   }
 
   .tv-cinema-logo-img {
-    height: clamp(34px, min(4vw, 6.6vh), 132px);
+    height: 100%;
+    width: 100%;
   }
 
   .tv-cinema-text-col {

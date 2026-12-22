@@ -44,7 +44,7 @@ export default function CarouselCinemaSlide({
     >
       {/* Logotipo oficial no canto superior esquerdo (mesmo cartão do menu QR /lista) */}
       <div className="tv-cinema-logo-pos relative z-20 flex items-center justify-start px-4 pt-3">
-        <div className="tv-cinema-logo-badge inline-flex items-center justify-center rounded-xl border border-amber-300/40 bg-[#fbf7f2] px-3 py-1.5 shadow-[0_10px_24px_-6px_rgba(0,0,0,0.42)]">
+        <div className="tv-cinema-logo-badge inline-flex items-center justify-center rounded-xl border border-amber-300/40 bg-[#fbf7f2] px-6 py-2 shadow-[0_10px_24px_-6px_rgba(0,0,0,0.42)]">
           <img
             src="/images/logo-4ef.png"
             alt={`${RESTAURANT_INFO.name} — Comércio e Prestação de Serviços`}
