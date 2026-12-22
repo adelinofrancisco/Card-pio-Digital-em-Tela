@@ -2,51 +2,10 @@ import { Link } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Flame } from 'lucide-react';
 import { splitKwanzaParts } from '../../lib/formatters';
-import { getCinemaCutoutUrl } from '../../lib/cinemaCutouts';
 import { getCinemaPalette } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
 import SlideProgressBar from './SlideProgressBar';
-
-function CinemaFloatingVisual({
-  item,
-  isCutout,
-  src,
-  isPreview = false,
-}) {
-  if (isCutout) {
-    return (
-      <img
-        src={src}
-        alt={isPreview ? '' : item.nome}
-        className={`h-full w-full !object-contain ${
-          isPreview
-            ? 'drop-shadow-[0_14px_24px_rgba(0,0,0,0.35)]'
-            : 'drop-shadow-[0_28px_42px_rgba(0,0,0,0.52)]'
-        }`}
-      />
-    );
-  }
-
-  return (
-    <div
-      className={`tv-cinema-float-media relative flex items-center justify-center overflow-hidden ${
-        isPreview
-          ? 'rounded-2xl shadow-[0_14px_28px_rgba(0,0,0,0.38)]'
-          : 'rounded-3xl shadow-[0_30px_60px_-14px_rgba(0,0,0,0.58)]'
-      }`}
-    >
-      <DishPhoto
-        src={item.imagem_url}
-        alt={isPreview ? '' : item.nome}
-        categoria={item.categoria}
-        animate={false}
-        className="tv-cinema-float-media !h-auto !w-auto !object-contain"
-        iconClassName={isPreview ? 'h-16 w-16' : 'h-28 w-28'}
-      />
-    </div>
-  );
-}
 
 /**
  * Modo Cinema — estilo "Digital Menu Board":
@@ -73,8 +32,6 @@ export default function CarouselCinemaSlide({
   const nextItem = items.length > 1 ? items[nextIndex] : null;
 
   const isPratoDoDia = Boolean(activeItem.prato_do_dia);
-  const activeCutoutUrl = getCinemaCutoutUrl(activeItem.imagem_url);
-  const nextCutoutUrl = nextItem ? getCinemaCutoutUrl(nextItem.imagem_url) : null;
   const palette =
     paletteOverride || getCinemaPalette(isPratoDoDia ? 'Prato do Dia' : activeItem.categoria);
   const isLight = Boolean(palette.isLight);
@@ -172,7 +129,7 @@ export default function CarouselCinemaSlide({
           </div>
         </div>
 
-        {/* Prato ou produto na sua totalidade, sem círculo, a flutuar suavemente */}
+        {/* Prato em grande destaque com entrada fluida + flutuação leve */}
         <div className="tv-cinema-plate-col relative order-1 flex items-center justify-center">
           {nextItem && (
             onSelectFlatIndex ? (
@@ -181,61 +138,60 @@ export default function CarouselCinemaSlide({
                 onClick={() => onSelectFlatIndex(nextIndex)}
                 title={`A seguir: ${nextItem.nome}`}
                 aria-label={`Ver próximo prato: ${nextItem.nome}`}
-                className="tv-cinema-next-stage absolute left-2 top-1/2 z-0 hidden -translate-y-[64%] opacity-45 blur-[1.5px] transition duration-500 hover:opacity-85 hover:blur-0 sm:flex sm:items-center sm:justify-center"
+                className="absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(21vw,33vh)] -translate-y-[66%] opacity-60 blur-[1.5px] transition duration-500 hover:opacity-95 hover:blur-0 sm:block"
               >
                 <div
                   key={`next-${nextItem.id}-${safeIndex}`}
-                  className="animate-next-plate-in flex h-full w-full items-center justify-center"
+                  className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
                   style={{ animationDelay: '150ms' }}
                 >
-                  <CinemaFloatingVisual
-                    item={nextItem}
-                    isCutout={Boolean(nextCutoutUrl)}
-                    src={nextCutoutUrl || nextItem.imagem_url}
-                    isPlaying={false}
-                    isPreview
+                  <DishPhoto
+                    src={nextItem.imagem_url}
+                    alt={nextItem.nome}
+                    categoria={nextItem.categoria}
+                    iconClassName="h-[34%] w-[34%]"
                   />
                 </div>
               </button>
             ) : (
               <div
                 aria-hidden="true"
-                className="tv-cinema-next-stage pointer-events-none absolute left-2 top-1/2 z-0 hidden -translate-y-[64%] opacity-45 blur-[1.5px] sm:flex sm:items-center sm:justify-center"
+                className="pointer-events-none absolute left-2 top-1/2 z-0 hidden aspect-square w-[min(21vw,33vh)] -translate-y-[66%] opacity-60 blur-[1.5px] sm:block"
               >
                 <div
                   key={`next-${nextItem.id}-${safeIndex}`}
-                  className="animate-next-plate-in flex h-full w-full items-center justify-center"
+                  className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
                   style={{ animationDelay: '150ms' }}
                 >
-                  <CinemaFloatingVisual
-                    item={nextItem}
-                    isCutout={Boolean(nextCutoutUrl)}
-                    src={nextCutoutUrl || nextItem.imagem_url}
-                    isPlaying={false}
-                    isPreview
+                  <DishPhoto
+                    src={nextItem.imagem_url}
+                    alt={nextItem.nome}
+                    categoria={nextItem.categoria}
+                    iconClassName="h-[34%] w-[34%]"
                   />
                 </div>
               </div>
             )
           )}
 
-          <div className={isPlaying ? 'animate-gentle-float relative z-10 flex items-center justify-center' : 'relative z-10 flex items-center justify-center'}>
+          <div className={isPlaying ? 'animate-gentle-float relative z-10' : 'relative z-10'}>
             <div
               key={`prato-${activeItem.id}-${safeIndex}`}
-              className="animate-plate-enter relative flex flex-col items-center justify-center"
+              className="animate-plate-enter relative"
               style={{ animationDelay: '70ms' }}
             >
-              <div className="tv-cinema-float-stage relative flex items-center justify-center">
-                <CinemaFloatingVisual
-                  item={activeItem}
-                  isCutout={Boolean(activeCutoutUrl)}
-                  src={activeCutoutUrl || activeItem.imagem_url}
-                  isPlaying={isPlaying}
+              {/* Sombra suave sob o prato */}
+              <div className="absolute inset-x-[12%] -bottom-4 h-8 rounded-[50%] bg-black/30 blur-lg" />
+
+              <div className="tv-cinema-plate-ring relative aspect-square w-[min(82vw,50vh)] overflow-hidden rounded-full border-[10px] border-white bg-white shadow-[0_28px_56px_-18px_rgba(0,0,0,0.5)]">
+                <DishPhoto
+                  src={activeItem.imagem_url}
+                  alt={activeItem.nome}
+                  categoria={activeItem.categoria}
+                  animate={isPlaying}
+                  iconClassName="h-[30%] w-[30%]"
                 />
               </div>
-
-              {/* Sombra suave no chão sob o item a flutuar */}
-              <div className="mt-3 h-5 w-[55%] rounded-[50%] bg-black/30 blur-lg" />
             </div>
           </div>
         </div>
