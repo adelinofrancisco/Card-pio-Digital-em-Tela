@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Flame } from 'lucide-react';
@@ -6,6 +7,137 @@ import { getCinemaPalette } from '../../lib/tvThemes';
 import GreenLeaf from '../GreenLeaf';
 import DishPhoto from './DishPhoto';
 import SlideProgressBar from './SlideProgressBar';
+
+function analyzeImageBackdrop(imgEl) {
+  try {
+    const sampleSize = 24;
+    const canvas = document.createElement('canvas');
+    canvas.width = sampleSize;
+    canvas.height = sampleSize;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(imgEl, 0, 0, sampleSize, sampleSize);
+    const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+
+    const coords = [
+      [1, 1],
+      [sampleSize - 2, 1],
+      [1, sampleSize - 2],
+      [sampleSize - 2, sampleSize - 2],
+    ];
+    const samples = coords.map(([x, y]) => {
+      const idx = (y * sampleSize + x) * 4;
+      return [data[idx], data[idx + 1], data[idx + 2]];
+    });
+
+    const avg = [0, 1, 2].map((ch) =>
+      Math.round(samples.reduce((sum, s) => sum + s[ch], 0) / samples.length)
+    );
+    const maxDiff = Math.max(
+      ...samples.map((s) =>
+        Math.max(Math.abs(s[0] - avg[0]), Math.abs(s[1] - avg[1]), Math.abs(s[2] - avg[2]))
+      )
+    );
+
+    return {
+      isUniform: maxDiff <= 30,
+      bgColor: `rgb(${avg[0]}, ${avg[1]}, ${avg[2]})`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Enquadra qualquer foto dentro do círculo branco do Modo Cinema preservando o prato/produto
+ * sem cortes em garrafas, copos, cachorros ou hambúrgueres, e preenchendo o círculo com harmonia.
+ */
+function CinemaPlatePhoto({ item, iconClassName = 'h-[30%] w-[30%]' }) {
+  const [meta, setMeta] = useState(null);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setMeta(null);
+    setHasError(false);
+  }, [item?.imagem_url]);
+
+  if (!item?.imagem_url || hasError) {
+    return (
+      <DishPhoto
+        src=""
+        alt={item?.nome || ''}
+        categoria={item?.categoria}
+        iconClassName={iconClassName}
+      />
+    );
+  }
+
+  const ratio = meta?.ratio ?? null;
+  const isUniform = meta?.isUniform ?? false;
+  const isSquare = ratio !== null && ratio >= 0.85 && ratio <= 1.18;
+  const needsContain =
+    isUniform || (ratio !== null && (ratio < 0.78 || ratio > 1.58));
+
+  let fgClass = 'h-full w-full !object-cover';
+  let useBlurredBg = false;
+  let containerBg = '#ffffff';
+
+  if (needsContain && ratio !== null) {
+    if (isUniform) {
+      containerBg = meta.bgColor || '#ffffff';
+      if (isSquare) {
+        fgClass = 'h-full w-full !object-contain';
+      } else if (ratio > 1) {
+        fgClass = `${
+          ratio > 1.4 ? 'w-[86%] max-h-[82%]' : 'w-[90%] max-h-[88%]'
+        } h-auto !object-contain tv-cinema-mask-xy`;
+      } else {
+        fgClass = `${
+          ratio < 0.72 ? 'h-[84%] max-w-[80%]' : 'h-[88%] max-w-[86%]'
+        } w-auto !object-contain tv-cinema-mask-xy`;
+      }
+    } else {
+      useBlurredBg = true;
+      fgClass =
+        ratio > 1
+          ? 'w-[86%] max-h-[82%] h-auto !object-contain tv-cinema-mask-y'
+          : 'h-[84%] max-w-[82%] w-auto !object-contain tv-cinema-mask-x';
+    }
+  }
+
+  return (
+    <div
+      className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full"
+      style={{ backgroundColor: containerBg }}
+    >
+      {useBlurredBg && (
+        <img
+          src={item.imagem_url}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl saturate-125"
+        />
+      )}
+      <img
+        src={item.imagem_url}
+        alt={item.nome}
+        onError={() => setHasError(true)}
+        onLoad={(e) => {
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            const backdrop = analyzeImageBackdrop(e.currentTarget);
+            setMeta({
+              ratio: naturalWidth / naturalHeight,
+              isUniform: backdrop?.isUniform ?? false,
+              bgColor: backdrop?.bgColor ?? '#ffffff',
+            });
+          }
+        }}
+        className={`relative z-10 ${fgClass}`}
+      />
+    </div>
+  );
+}
 
 /**
  * Modo Cinema — estilo "Digital Menu Board":
@@ -156,12 +288,7 @@ export default function CarouselCinemaSlide({
                   className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
                   style={{ animationDelay: '150ms' }}
                 >
-                  <DishPhoto
-                    src={nextItem.imagem_url}
-                    alt={nextItem.nome}
-                    categoria={nextItem.categoria}
-                    iconClassName="h-[34%] w-[34%]"
-                  />
+                  <CinemaPlatePhoto item={nextItem} iconClassName="h-[34%] w-[34%]" />
                 </div>
               </button>
             ) : (
@@ -174,12 +301,7 @@ export default function CarouselCinemaSlide({
                   className="tv-cinema-next-ring animate-next-plate-in h-full w-full overflow-hidden rounded-full border-[6px] border-white/75"
                   style={{ animationDelay: '150ms' }}
                 >
-                  <DishPhoto
-                    src={nextItem.imagem_url}
-                    alt={nextItem.nome}
-                    categoria={nextItem.categoria}
-                    iconClassName="h-[34%] w-[34%]"
-                  />
+                  <CinemaPlatePhoto item={nextItem} iconClassName="h-[34%] w-[34%]" />
                 </div>
               </div>
             )
@@ -195,13 +317,7 @@ export default function CarouselCinemaSlide({
               <div className="absolute inset-x-[12%] -bottom-4 h-8 rounded-[50%] bg-black/30 blur-lg" />
 
               <div className="tv-cinema-plate-ring relative aspect-square w-[min(82vw,50vh)] overflow-hidden rounded-full border-[10px] border-white bg-white shadow-[0_28px_56px_-18px_rgba(0,0,0,0.5)]">
-                <DishPhoto
-                  src={activeItem.imagem_url}
-                  alt={activeItem.nome}
-                  categoria={activeItem.categoria}
-                  animate={isPlaying}
-                  iconClassName="h-[30%] w-[30%]"
-                />
+                <CinemaPlatePhoto item={activeItem} iconClassName="h-[30%] w-[30%]" />
               </div>
             </div>
           </div>

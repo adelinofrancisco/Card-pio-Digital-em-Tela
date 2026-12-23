@@ -3,11 +3,16 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   Clock,
+  Coffee,
+  CupSoda,
+  Flame,
   Loader2,
   Lock,
   MapPin,
+  Package,
   Phone,
   Search,
+  Sparkles,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -27,6 +32,49 @@ const DIAS_DA_SEMANA = [
   'sexta-feira',
   'sábado',
 ];
+
+const CATEGORY_META = {
+  'Pratos Principais': {
+    Icon: UtensilsCrossed,
+    subtitle: 'Cozinha tradicional e grelhados na brasa',
+    accent: 'from-[#E5383B] to-[#F59E0B]',
+  },
+  'Pequeno Almoço': {
+    Icon: Coffee,
+    subtitle: 'Para começar o dia com sabor',
+    accent: 'from-[#F59E0B] to-[#FBBF24]',
+  },
+  Aperitivos: {
+    Icon: Flame,
+    subtitle: 'Petiscos e entradas preparados na hora',
+    accent: 'from-[#EA580C] to-[#F59E0B]',
+  },
+  Bebidas: {
+    Icon: CupSoda,
+    subtitle: 'Refrescos, cervejas, vinhos e doses',
+    accent: 'from-[#0284C7] to-[#38BDF8]',
+  },
+  'Café & Chás': {
+    Icon: Coffee,
+    subtitle: 'Cafetaria e infusões quentes',
+    accent: 'from-[#B45309] to-[#F59E0B]',
+  },
+  'Sumos Naturais': {
+    Icon: CupSoda,
+    subtitle: 'Sumos frescos do dia',
+    accent: 'from-[#16A34A] to-[#4ADE80]',
+  },
+  Sobremesas: {
+    Icon: Sparkles,
+    subtitle: 'Doces e tentações da casa',
+    accent: 'from-[#DB2777] to-[#F472B6]',
+  },
+  Diversos: {
+    Icon: Package,
+    subtitle: 'Embalagens, jogos e complementos',
+    accent: 'from-[#D97706] to-[#FBBF24]',
+  },
+};
 
 export default function PublicMenu() {
   const [items, setItems] = useState([]);
@@ -241,35 +289,71 @@ export default function PublicMenu() {
             </button>
           </div>
         ) : (
-          /* Listagem dos itens com respiro equilibrado */
-          <div className="space-y-12">
-            {groupedItems.map(({ category, list }) => (
-              <section key={category} aria-label={category} className="relative">
-                {/* Divisor de categoria com detalhe paprika e dourado */}
-                <div className="mb-2 flex items-center justify-between border-b border-amber-500/20 pb-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-5 w-1.5 rounded-full bg-gradient-to-b from-[#E5383B] to-[#F59E0B]" />
-                    <h3 className="font-sans text-lg font-black uppercase tracking-wider text-amber-100 sm:text-xl">
-                      {category}
-                    </h3>
-                  </div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300/80">
-                    {list.length} {list.length === 1 ? 'item' : 'itens'}
-                  </span>
-                </div>
+          /* Listagem dos itens com transição em cartão grande por categoria */
+          <div className="space-y-12 sm:space-y-14">
+            {groupedItems.map(({ category, list }, groupIdx) => {
+              const catMeta = CATEGORY_META[category] || {
+                Icon: UtensilsCrossed,
+                subtitle: 'Seleção da casa 4E&F, Lda',
+                accent: 'from-[#E5383B] to-[#F59E0B]',
+              };
+              const CatIcon = catMeta.Icon;
 
-                {/* Lista em ziguezague alternado com respiro */}
-                <div className="divide-y divide-amber-500/10">
-                  {list.map((item, index) => (
-                    <MenuItemCard
-                      key={item.id}
-                      item={item}
-                      align={index % 2 === 0 ? 'left' : 'right'}
+              return (
+                <section key={category} aria-label={category} className="relative scroll-mt-36">
+                  {/* Cartão grande de transição de categoria */}
+                  <div className="relative mb-5 overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#3e1410] via-[#270d0a] to-[#190807] p-5 shadow-xl shadow-black/65 sm:mb-6 sm:p-7">
+                    <div
+                      className={`pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-gradient-to-br ${catMeta.accent} opacity-20 blur-3xl`}
+                      aria-hidden="true"
                     />
-                  ))}
-                </div>
-              </section>
-            ))}
+                    <div
+                      className={`absolute inset-y-4 left-0 w-1.5 rounded-r-full bg-gradient-to-b ${catMeta.accent}`}
+                      aria-hidden="true"
+                    />
+
+                    <div className="relative flex flex-wrap items-center justify-between gap-4 pl-2">
+                      <div className="flex min-w-0 items-center gap-3.5 sm:gap-5">
+                        <div
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${catMeta.accent} text-white shadow-lg ring-1 ring-white/25 sm:h-14 sm:w-14`}
+                        >
+                          <CatIcon className="h-6 w-6 sm:h-7 sm:w-7" />
+                        </div>
+
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-extrabold uppercase tracking-[0.24em] text-amber-300/90 sm:text-xs">
+                            {groupIdx > 0 && selectedCategory === 'Todos'
+                              ? 'Nova Categoria'
+                              : 'Categoria'}
+                          </span>
+                          <h3 className="mt-0.5 font-sans text-2xl font-black uppercase leading-tight tracking-tight text-white drop-shadow-sm sm:text-4xl">
+                            {category}
+                          </h3>
+                          <p className="mt-0.5 text-xs font-medium text-[#ebd6c3]/90 sm:text-sm">
+                            {catMeta.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span className="inline-flex shrink-0 items-center rounded-full border border-amber-300/35 bg-amber-400/15 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-amber-200 shadow-sm sm:text-sm">
+                        {list.length} {list.length === 1 ? 'opção' : 'opções'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Lista em ziguezague alternado com respiro */}
+                  <div className="divide-y divide-amber-500/10">
+                    {list.map((item, index) => (
+                      <MenuItemCard
+                        key={item.id}
+                        item={item}
+                        align={index % 2 === 0 ? 'left' : 'right'}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </main>
